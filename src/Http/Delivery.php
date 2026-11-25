@@ -15,13 +15,6 @@ enum Delivery
 
     private const CURL_ERROR_PREFIX = 'cURL error ';
 
-    /**
-     * Guzzle 8 tells transfer failures apart by exception type, not by a handler context:
-     * a ConnectException (including ConnectTimeoutException) means no connection was made,
-     * so the request never left the client. A plain RequestException that did not come from
-     * cURL is Guzzle refusing the request before the transfer, such as an unsupported scheme.
-     * Anything else may have reached the server.
-     */
     public static function of(\Throwable $failure): Delivery
     {
         if (!($failure instanceof TransferException)) {
