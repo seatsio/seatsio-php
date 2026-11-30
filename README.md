@@ -285,7 +285,7 @@ This exception contains a message string describing what went wrong, and also th
 
 `isSafeToRetryWithSameKey()` tells you whether you can make the same call again with the same key (see [Idempotency](#idempotency)) without risking executing it twice.
 
-If the server returns an error response that isn't JSON or has no `errors` array, `errors` is empty, `requestId` is `null`, and the message contains the HTTP status and the response body. If the `errors` array is empty, `errors` is empty but the exception keeps the server's `messages` (as its message) and `requestId`; if there are no `messages` either, the message contains the HTTP status and the response body.
+If the server returns an error response that isn't a JSON object, `errors` is empty, `requestId` is `null`, and the message contains the HTTP status and the response body. If it is a JSON object whose `errors` array is empty, missing or malformed, `errors` is empty but the exception keeps the server's `messages` (as its message) and `requestId`; if there are no `messages` either, the message contains the HTTP status and the response body.
 
 ## Idempotency
 

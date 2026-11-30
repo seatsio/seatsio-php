@@ -135,17 +135,25 @@ class SeatsioException extends RuntimeException
         $body = (string)$response->getBody();
         $response->getBody()->rewind();
         $json = json_decode($body);
-        if (!($json instanceof \stdClass) || !isset($json->errors) || !is_array($json->errors)) {
+        if (!($json instanceof \stdClass)) {
             return null;
-        }
-        foreach ($json->errors as $error) {
-            if (!($error instanceof \stdClass)) {
-                return null;
-            }
         }
         $messages = isset($json->messages) && is_array($json->messages) ? $json->messages : [];
         $requestId = isset($json->requestId) && is_string($json->requestId) ? $json->requestId : null;
-        return ['errors' => $json->errors, 'messages' => $messages, 'requestId' => $requestId];
+        return ['errors' => self::wellFormedErrors($json), 'messages' => $messages, 'requestId' => $requestId];
+    }
+
+    private static function wellFormedErrors(\stdClass $json): array
+    {
+        if (!isset($json->errors) || !is_array($json->errors)) {
+            return [];
+        }
+        foreach ($json->errors as $error) {
+            if (!($error instanceof \stdClass)) {
+                return [];
+            }
+        }
+        return $json->errors;
     }
 
     private static function isBestAvailableObjectsNotFound($errors): bool

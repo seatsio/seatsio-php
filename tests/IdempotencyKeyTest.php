@@ -135,6 +135,35 @@ class IdempotencyKeyTest extends TestCase
         }
     }
 
+    public function testErrorBodyWithoutErrorsKeepsMessagesAndRequestId()
+    {
+        $client = $this->client(FakeServer::replying(FakeServer::json(400, '{"messages": ["Rate limit exceeded"], "requestId": "abc"}')), 0);
+
+        try {
+            $client->client->post('/anything', ['body' => '{}']);
+            self::fail('expected exception');
+        } catch (SeatsioException $e) {
+            self::assertEquals('Rate limit exceeded', $e->getMessage());
+            self::assertEquals('abc', $e->requestId);
+            self::assertEmpty($e->errors);
+        }
+    }
+
+    public function testErrorBodyWithMalformedErrorsKeepsRequestId()
+    {
+        $body = '{"errors": [null], "requestId": "r1"}';
+        $client = $this->client(FakeServer::replying(FakeServer::json(400, $body)), 0);
+
+        try {
+            $client->client->get('/anything');
+            self::fail('expected exception');
+        } catch (SeatsioException $e) {
+            self::assertEquals('GET ' . $this->server->url('/anything') . ' resulted in a `400 Fake` response. Body: ' . $body, $e->getMessage());
+            self::assertEquals('r1', $e->requestId);
+            self::assertEmpty($e->errors);
+        }
+    }
+
     public function testClientWithKeySendsTheSecretKeyAndWorkspaceKey()
     {
         $this->server = FakeServer::replying(FakeServer::status(204));
