@@ -458,6 +458,73 @@ class IdempotentRetryTest extends TestCase
         self::assertTrue($e->isSafeToRetryWithSameKey());
     }
 
+    public function testOutcomeStaysUnknownWhenARetryAfterALostResponseIsNeverSent()
+    {
+        $client = $this->serve(self::keyStatus(200, 'executed'), FakeServer::drop());
+        $this->clock->onSleep = fn() => $this->server->close();
+
+        self::book($client);
+        $e = self::failure(fn() => self::book(self::maxRetries($client, 1)));
+
+        self::assertEquals(2, $this->server->requestCount());
+        self::assertEquals(1, $this->clock->sleeps);
+        self::assertTrue($e->outcomeIsUnknown());
+        self::assertTrue($e->isSafeToRetryWithSameKey());
+    }
+
+    public function testARetryAfterALostResponseThatIsNeverSentIsNotSafeToRetryOnceTheKeyMayHaveExpired()
+    {
+        $client = $this->serve(self::keyStatus(200, 'executed'), FakeServer::drop());
+        $this->clock->onSleep = function () {
+            $this->server->close();
+            $this->clock->now += 6 * 60 * 1000;
+        };
+
+        self::book($client);
+        $e = self::failure(fn() => self::book($client));
+
+        self::assertEquals(2, $this->server->requestCount());
+        self::assertEquals(1, $this->clock->sleeps);
+        self::assertTrue($e->outcomeIsUnknown());
+        self::assertFalse($e->isSafeToRetryWithSameKey());
+    }
+
+    public function testARetryAfterKeyInUseThatIsNeverSentIsNotSafeToRetryOnARouteNotKnownToHonorKeys()
+    {
+        $client = $this->serve(FakeServer::error(409, 'IDEMPOTENCY_KEY_IN_USE'));
+        $this->clock->onSleep = fn() => $this->server->close();
+
+        $e = self::failure(fn() => self::book(self::maxRetries($client, 1)));
+
+        self::assertEquals(1, $this->server->requestCount());
+        self::assertTrue($e->outcomeIsUnknown());
+        self::assertFalse($e->isSafeToRetryWithSameKey());
+    }
+
+    public function testAReplayedErrorAfterALostResponseHasAKnownOutcome()
+    {
+        $client = $this->serve(self::keyStatus(200, 'executed'), FakeServer::drop(), self::keyStatusError(400, 'EVENT_NOT_FOUND', 'replayed'));
+
+        self::book($client);
+        $e = self::failure(fn() => self::book($client));
+
+        self::assertEquals(3, $this->server->requestCount());
+        self::assertTrue($e->replayed);
+        self::assertFalse($e->outcomeIsUnknown());
+        self::assertFalse($e->isSafeToRetryWithSameKey());
+    }
+
+    public function testAReplayedErrorAfterKeyInUseHasAKnownOutcome()
+    {
+        $client = $this->serve(self::keyStatusError(409, 'IDEMPOTENCY_KEY_IN_USE', 'in-use'), self::keyStatusError(400, 'EVENT_NOT_FOUND', 'replayed'));
+
+        $e = self::failure(fn() => self::book($client));
+
+        self::assertEquals(2, $this->server->requestCount());
+        self::assertTrue($e->replayed);
+        self::assertFalse($e->outcomeIsUnknown());
+    }
+
     public function testARequestThatWasNeverSentIsRetriedWhateverTheTimeIfNoAttemptWasSent()
     {
         [, $client] = $this->clientOnFreePort();
