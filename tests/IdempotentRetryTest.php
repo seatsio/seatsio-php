@@ -754,6 +754,56 @@ class IdempotentRetryTest extends TestCase
         self::assertFalse($e->isSafeToRetryWithSameKey());
     }
 
+    public static function redirectedWrites(): array
+    {
+        $cases = [];
+        foreach (['POST', 'PUT', 'DELETE'] as $method) {
+            foreach ([301, 302, 303, 307, 308] as $status) {
+                $cases["$method $status"] = [$method, $status];
+            }
+        }
+        return $cases;
+    }
+
+    #[DataProvider('redirectedWrites')]
+    public function testAWriteDoesNotFollowARedirect(string $method, int $status)
+    {
+        $nowhere = 'http://127.0.0.1:' . FakeServer::freePort() . '/elsewhere';
+        $client = $this->serve(FakeServer::redirect($status, $nowhere));
+
+        $e = self::failure(fn() => self::book($client, 'event1', $method));
+
+        self::assertEquals(1, $this->server->requestCount());
+        self::assertEquals(0, $this->clock->sleeps);
+        self::assertNull($e->getPrevious());
+        self::assertTrue($e->outcomeIsUnknown());
+        self::assertFalse($e->isSafeToRetryWithSameKey());
+        self::assertEquals($this->keys()[0], $e->idempotencyKey);
+    }
+
+    public function testARedirectedWriteIsSafeToRetryWithTheSameKeyWhenTheServerHonorsKeys()
+    {
+        $nowhere = 'http://127.0.0.1:' . FakeServer::freePort() . '/elsewhere';
+        $client = $this->serve(FakeServer::keyStatus(FakeServer::redirect(303, $nowhere), 'executed'));
+
+        $e = self::failure(fn() => self::book($client));
+
+        self::assertEquals(1, $this->server->requestCount());
+        self::assertTrue($e->outcomeIsUnknown());
+        self::assertTrue($e->isSafeToRetryWithSameKey());
+    }
+
+    public function testAGetFollowsARedirect()
+    {
+        $this->server = FakeServer::replying(FakeServer::redirect(302, '/elsewhere'), FakeServer::json(200, '{"followed": true}'));
+        $client = $this->clientFor($this->server->url());
+
+        $response = $client->client->get('/');
+
+        self::assertEquals('{"followed": true}', (string)$response->getBody());
+        self::assertEquals(['/', '/elsewhere'], array_column($this->server->requests(), 'path'));
+    }
+
     public function testGetsAreNotRetriedOnTopOfTheHttpClientAfterALostResponse()
     {
         $client = $this->serve(FakeServer::drop(), FakeServer::status(200));

@@ -28,10 +28,15 @@ class Write
     public function answered(ResponseInterface $response): void
     {
         $this->mayHaveReachedTheServer = true;
-        if (SeatsioException::isIdempotencyKeyInUse($response)) {
+        if (SeatsioException::isIdempotencyKeyInUse($response) || self::isRedirect($response)) {
             $this->mayHaveRun = true;
         }
         $this->state->remember($this->route, IdempotencyKeyStatus::of($response));
+    }
+
+    public static function isRedirect(ResponseInterface $response): bool
+    {
+        return $response->getStatusCode() >= 300 && $response->getStatusCode() < 400;
     }
 
     public function failed(\Throwable $failure): bool

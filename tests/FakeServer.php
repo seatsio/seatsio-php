@@ -52,6 +52,11 @@ class FakeServer
         return ['status' => $status, 'headers' => [], 'body' => ''];
     }
 
+    public static function redirect(int $status, string $location): array
+    {
+        return ['status' => $status, 'headers' => ['Location' => $location], 'body' => ''];
+    }
+
     public static function drop(): array
     {
         return ['drop' => true];

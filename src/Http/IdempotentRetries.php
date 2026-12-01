@@ -34,6 +34,11 @@ class IdempotentRetries
                 return $this->attempt($handler, $request, $options, null, 0);
             }
             $request = $this->withIdempotencyKey($request);
+            // A write must not follow a redirect. Guzzle would send it again (307/308) or turn it into a GET
+            // (301/302/303) after it may have run, and a connection failure on the redirected request would look
+            // as if the write had never been sent. The API never redirects, so a 3xx on a write is an error with
+            // an unknown outcome.
+            $options['allow_redirects'] = false;
             $write = new Write($request, $request->getMethod() . ' ' . $pathTemplate, $this->state);
             return $this->attempt($handler, $request, $options, $write, 0);
         };
@@ -66,7 +71,7 @@ class IdempotentRetries
                 if (self::isRetryable($response) && $this->waitBeforeRetry($request, $retryCount, $write)) {
                     return $this->attempt($handler, $request, $options, $write, $retryCount + 1);
                 }
-                if ($response->getStatusCode() >= 400) {
+                if ($response->getStatusCode() >= 400 || ($write !== null && Write::isRedirect($response))) {
                     throw SeatsioException::from($request, $response, $write?->routeHonorsKeys() ?? false, $write?->mayHaveRun() ?? false);
                 }
                 return $response;
