@@ -95,6 +95,11 @@ class Event
     public $objectPriceModifiers;
 
     /**
+     * @var array only the event's own assignments, without the ones inherited from its season
+     */
+    public $ownObjectPriceModifiers;
+
+    /**
      * @var \Seatsio\Events\PriceModifier[]
      */
     public $priceModifiers;

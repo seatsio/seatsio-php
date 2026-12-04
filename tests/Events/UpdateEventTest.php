@@ -171,4 +171,19 @@ class UpdateEventTest extends SeatsioClientTest
         self::assertEquals([new PriceModifier("aisle", "Aisle", "#00AAFF")], $retrievedEvent->priceModifiers);
         self::assertEquals(["A-1" => "aisle"], $retrievedEvent->objectPriceModifiers);
     }
+
+    public function testOwnObjectPriceModifiersOfEventInSeason()
+    {
+        $chartKey = $this->createTestChart();
+        $this->seatsioClient->seasons->create($chartKey, (new SeasonCreationParams())
+            ->setEventKeys(["event1"])
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF"), new PriceModifier("gold", "Gold", "#FFD700")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+
+        $this->seatsioClient->events->update("event1", UpdateEventParams::create()->setObjectPriceModifiers(["A-2" => "gold"]));
+
+        $retrievedEvent = $this->seatsioClient->events->retrieve("event1");
+        self::assertEquals(["A-1" => "aisle", "A-2" => "gold"], $retrievedEvent->objectPriceModifiers);
+        self::assertEquals(["A-2" => "gold"], $retrievedEvent->ownObjectPriceModifiers);
+    }
 }
