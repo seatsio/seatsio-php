@@ -142,7 +142,7 @@ class SeasonCreationParams
     }
 
     /**
-     * @param array|object $objectPriceModifiers map of object label to price modifier key. Pass an empty object to remove all assignments.
+     * @param array|object $objectPriceModifiers
      */
     public function setObjectPriceModifiers($objectPriceModifiers): self
     {
