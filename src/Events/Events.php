@@ -61,13 +61,7 @@ class Events
                 $request->categories = $params->categories;
             }
 
-            if ($params->objectPriceModifiers !== null) {
-                $request->objectPriceModifiers = $params->objectPriceModifiers;
-            }
-
-            if ($params->priceModifiers !== null) {
-                $request->priceModifiers = $params->priceModifiers;
-            }
+            self::addPriceModifiers($request, $params);
 
             if ($params->channels !== null) {
                 $request->channels = $this->serializeChannels($params->channels);
@@ -119,13 +113,7 @@ class Events
                 $eventToCreate->categories = $param->categories;
             }
 
-            if ($param->objectPriceModifiers !== null) {
-                $eventToCreate->objectPriceModifiers = $param->objectPriceModifiers;
-            }
-
-            if ($param->priceModifiers !== null) {
-                $eventToCreate->priceModifiers = $param->priceModifiers;
-            }
+            self::addPriceModifiers($eventToCreate, $param);
 
             if ($param->channels !== null) {
                 $eventToCreate->channels = $this->serializeChannels($param->channels);
@@ -176,13 +164,7 @@ class Events
             $request->categories = $params->categories;
         }
 
-        if ($params->objectPriceModifiers !== null) {
-            $request->objectPriceModifiers = $params->objectPriceModifiers;
-        }
-
-        if ($params->priceModifiers !== null) {
-            $request->priceModifiers = $params->priceModifiers;
-        }
+        self::addPriceModifiers($request, $params);
 
         if ($params->name !== null) {
             $request->name = $params->name;
@@ -540,6 +522,17 @@ class Events
             $request->season = $statusChangeRequest->season;
         }
         return $request;
+    }
+
+    private static function addPriceModifiers(stdClass $request, $params): void
+    {
+        if ($params->objectPriceModifiers !== null) {
+            $request->objectPriceModifiers = (object)$params->objectPriceModifiers;
+        }
+
+        if ($params->priceModifiers !== null) {
+            $request->priceModifiers = $params->priceModifiers;
+        }
     }
 
     private function serializeChannels(array $channels): array
