@@ -186,4 +186,14 @@ class CreateSeasonTest extends SeatsioClientTest
         self::assertEquals([new PriceModifier("aisle", "Aisle", "#00AAFF")], $season->priceModifiers);
         self::assertEquals(["A-1" => "aisle"], $season->objectPriceModifiers);
     }
+
+    public function testPriceModifiersWithNonSequentialKeysAreSentAsList()
+    {
+        $chartKey = $this->createTestChart();
+
+        $season = $this->seatsioClient->seasons->create($chartKey, (new SeasonCreationParams())
+            ->setPriceModifiers([1 => new PriceModifier("aisle", "Aisle", "#00AAFF")]));
+
+        self::assertEquals([new PriceModifier("aisle", "Aisle", "#00AAFF")], $season->priceModifiers);
+    }
 }
