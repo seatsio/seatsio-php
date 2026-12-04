@@ -125,6 +125,29 @@ class EventReports
     }
 
     /**
+     * Objects without a price modifier are grouped under NO_PRICE_MODIFIER.
+     * @return EventObjectInfo[][]
+     */
+    public function byPriceModifier(string $eventKey, ?string $priceModifierKey = null): array
+    {
+        $res = $this->client->get(self::reportUrl('byPriceModifier', $eventKey, $priceModifierKey), $this->queryOptions());
+        $json = GuzzleResponseDecoder::decodeToJson($res);
+        return $this->mapMultiValuedReport($json, $priceModifierKey);
+    }
+
+    public function summaryByPriceModifier(string $eventKey): array
+    {
+        $res = $this->client->get(self::summaryReportUrl('byPriceModifier', $eventKey), $this->queryOptions());
+        return GuzzleResponseDecoder::decodeToArray($res);
+    }
+
+    public function deepSummaryByPriceModifier(string $eventKey): array
+    {
+        $res = $this->client->get(self::deepSummaryReportUrl('byPriceModifier', $eventKey), $this->queryOptions());
+        return GuzzleResponseDecoder::decodeToArray($res);
+    }
+
+    /**
      * @return EventObjectInfo[][]
      */
     public function byLabel(string $eventKey, ?string $label = null): array

@@ -61,6 +61,14 @@ class Events
                 $request->categories = $params->categories;
             }
 
+            if ($params->objectPriceModifiers !== null) {
+                $request->objectPriceModifiers = $params->objectPriceModifiers;
+            }
+
+            if ($params->priceModifiers !== null) {
+                $request->priceModifiers = $params->priceModifiers;
+            }
+
             if ($params->channels !== null) {
                 $request->channels = $this->serializeChannels($params->channels);
             }
@@ -111,6 +119,14 @@ class Events
                 $eventToCreate->categories = $param->categories;
             }
 
+            if ($param->objectPriceModifiers !== null) {
+                $eventToCreate->objectPriceModifiers = $param->objectPriceModifiers;
+            }
+
+            if ($param->priceModifiers !== null) {
+                $eventToCreate->priceModifiers = $param->priceModifiers;
+            }
+
             if ($param->channels !== null) {
                 $eventToCreate->channels = $this->serializeChannels($param->channels);
             }
@@ -158,6 +174,14 @@ class Events
 
         if ($params->categories !== null) {
             $request->categories = $params->categories;
+        }
+
+        if ($params->objectPriceModifiers !== null) {
+            $request->objectPriceModifiers = $params->objectPriceModifiers;
+        }
+
+        if ($params->priceModifiers !== null) {
+            $request->priceModifiers = $params->priceModifiers;
         }
 
         if ($params->name !== null) {
@@ -599,6 +623,9 @@ class Events
         $request->bestAvailable->number = $bestAvailableParams->number;
         if ($bestAvailableParams->categories !== null) {
             $request->bestAvailable->categories = $bestAvailableParams->categories;
+        }
+        if ($bestAvailableParams->priceModifiers !== null) {
+            $request->bestAvailable->priceModifiers = $bestAvailableParams->priceModifiers;
         }
         if ($bestAvailableParams->extraData != null) {
             $request->bestAvailable->extraData = $bestAvailableParams->extraData;

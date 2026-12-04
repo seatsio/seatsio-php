@@ -58,6 +58,16 @@ class SeasonCreationParams
      */
     public $categories;
 
+    /**
+     * @var array|object
+     */
+    public $objectPriceModifiers;
+
+    /**
+     * @var \Seatsio\Events\PriceModifier[]
+     */
+    public $priceModifiers;
+
     public function __construct(?string $key = null)
     {
         $this->key = $key;
@@ -128,6 +138,24 @@ class SeasonCreationParams
     public function setCategories(array $categories): self
     {
         $this->categories = $categories;
+        return $this;
+    }
+
+    /**
+     * @param array|object $objectPriceModifiers map of object label to price modifier key. Pass an empty object to remove all assignments.
+     */
+    public function setObjectPriceModifiers($objectPriceModifiers): self
+    {
+        $this->objectPriceModifiers = $objectPriceModifiers;
+        return $this;
+    }
+
+    /**
+     * @param \Seatsio\Events\PriceModifier[] $priceModifiers
+     */
+    public function setPriceModifiers(array $priceModifiers): self
+    {
+        $this->priceModifiers = $priceModifiers;
         return $this;
     }
 }

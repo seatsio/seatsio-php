@@ -70,6 +70,14 @@ class Seasons
             if ($seasonCreationParams->categories !== null) {
                 $request->categories = $seasonCreationParams->categories;
             }
+
+            if ($seasonCreationParams->objectPriceModifiers !== null) {
+                $request->objectPriceModifiers = $seasonCreationParams->objectPriceModifiers;
+            }
+
+            if ($seasonCreationParams->priceModifiers !== null) {
+                $request->priceModifiers = $seasonCreationParams->priceModifiers;
+            }
         }
 
         $res = $this->client->post('/seasons', ['json' => $request]);
@@ -96,6 +104,14 @@ class Seasons
 
         if ($params->categories !== null) {
             $request->categories = $params->categories;
+        }
+
+        if ($params->objectPriceModifiers !== null) {
+            $request->objectPriceModifiers = $params->objectPriceModifiers;
+        }
+
+        if ($params->priceModifiers !== null) {
+            $request->priceModifiers = $params->priceModifiers;
         }
 
         if ($params->name !== null) {
