@@ -95,7 +95,7 @@ class Event
     public $objectPriceModifiers;
 
     /**
-     * @var array only the event's own assignments, without the ones inherited from its season
+     * @var array
      */
     public $ownObjectPriceModifiers;
 
