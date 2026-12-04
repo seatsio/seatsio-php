@@ -191,7 +191,7 @@ class Seasons
         }
 
         if ($params->priceModifiers !== null) {
-            $request->priceModifiers = array_map(fn($priceModifier) => $priceModifier->toArray(), $params->priceModifiers);
+            $request->priceModifiers = array_values(array_map(fn($priceModifier) => $priceModifier->toArray(), $params->priceModifiers));
         }
     }
 

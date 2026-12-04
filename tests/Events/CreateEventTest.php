@@ -158,4 +158,14 @@ class CreateEventTest extends SeatsioClientTest
         self::assertEquals([], $event->priceModifiers);
         self::assertEmpty($event->objectPriceModifiers);
     }
+
+    public function testPriceModifiersWithNonSequentialKeysAreSentAsList()
+    {
+        $chartKey = $this->createTestChart();
+
+        $event = $this->seatsioClient->events->create($chartKey, CreateEventParams::create()
+            ->setPriceModifiers([1 => new PriceModifier("aisle", "Aisle", "#00AAFF")]));
+
+        self::assertEquals([new PriceModifier("aisle", "Aisle", "#00AAFF")], $event->priceModifiers);
+    }
 }
