@@ -154,4 +154,17 @@ class CreateEventsTest extends SeatsioClientTest
         self::assertEquals($forSaleConfig1, $events[0]->forSaleConfig);
         self::assertEquals($forSaleConfig2, $events[1]->forSaleConfig);
     }
+
+    public function test_priceModifiersCanBePassedIn()
+    {
+        $chartKey = $this->createTestChart();
+
+        $params = [CreateEventParams::create()
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"])];
+        $events = $this->seatsioClient->events->createMultiple($chartKey, $params);
+
+        self::assertEquals([new PriceModifier("aisle", "Aisle", "#00AAFF")], $events[0]->priceModifiers);
+        self::assertEquals(["A-1" => "aisle"], $events[0]->objectPriceModifiers);
+    }
 }

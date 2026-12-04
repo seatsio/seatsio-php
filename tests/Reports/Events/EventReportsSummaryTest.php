@@ -7,6 +7,7 @@ use Seatsio\Events\ChannelCreationParams;
 use Seatsio\Events\CreateEventParams;
 use Seatsio\Events\EventObjectInfo;
 use Seatsio\Events\ObjectProperties;
+use Seatsio\Events\PriceModifier;
 use Seatsio\Seasons\SeasonCreationParams;
 use Seatsio\SeatsioClientTest;
 
@@ -472,4 +473,18 @@ class EventReportsSummaryTest extends SeatsioClientTest
         self::assertEquals($expectedReport, $report);
     }
 
+    public function testSummaryByPriceModifier()
+    {
+        $chartKey = $this->createTestChart();
+        $event = $this->seatsioClient->events->create($chartKey, CreateEventParams::create()
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+        $this->seatsioClient->events->book($event->key, (new ObjectProperties("A-1")));
+
+        $report = $this->seatsioClient->eventReports->summaryByPriceModifier($event->key);
+
+        self::assertEquals(1, $report["aisle"]["count"]);
+        self::assertEquals(["booked" => 1], $report["aisle"]["byStatus"]);
+        self::assertEquals(231, $report["NO_PRICE_MODIFIER"]["count"]);
+    }
 }
