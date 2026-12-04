@@ -153,4 +153,19 @@ class EventReportsDeepSummaryTest extends SeatsioClientTest
         self::assertEquals(1, $report["aisle"]["bySection"]["NO_SECTION"]["byAvailability"]["not_available"]);
         self::assertEquals(231, $report["NO_PRICE_MODIFIER"]["count"]);
     }
+
+    public function testDeepSummaryReportsAreBrokenDownByPriceModifierWhenPriceModifiersAreEnabled()
+    {
+        $this->useTestCompanyWithPriceModifiersEnabled();
+        $chartKey = $this->createTestChart();
+        $event = $this->seatsioClient->events->create($chartKey, CreateEventParams::create()
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+        $this->seatsioClient->events->book($event->key, (new ObjectProperties("A-1")));
+
+        $report = $this->seatsioClient->eventReports->deepSummaryByCategoryKey($event->key);
+
+        self::assertEquals(1, $report["9"]["byPriceModifier"]["aisle"]["count"]);
+        self::assertEquals(1, $report["9"]["byPriceModifier"]["aisle"]["byAvailability"]["not_available"]);
+    }
 }

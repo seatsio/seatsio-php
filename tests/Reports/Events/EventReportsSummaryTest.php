@@ -487,4 +487,27 @@ class EventReportsSummaryTest extends SeatsioClientTest
         self::assertEquals(["booked" => 1], $report["aisle"]["byStatus"]);
         self::assertEquals(231, $report["NO_PRICE_MODIFIER"]["count"]);
     }
+
+    public function testSummaryReportsAreBrokenDownByPriceModifierWhenPriceModifiersAreEnabled()
+    {
+        $this->useTestCompanyWithPriceModifiersEnabled();
+        $chartKey = $this->createTestChart();
+        $event = $this->seatsioClient->events->create($chartKey, CreateEventParams::create()
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+
+        $report = $this->seatsioClient->eventReports->summaryByCategoryKey($event->key);
+
+        self::assertEquals(["aisle" => 1, "NO_PRICE_MODIFIER" => 115], $report["9"]["byPriceModifier"]);
+    }
+
+    public function testSummaryReportsAreNotBrokenDownByPriceModifierWhenPriceModifiersAreDisabled()
+    {
+        $chartKey = $this->createTestChart();
+        $event = $this->seatsioClient->events->create($chartKey);
+
+        $report = $this->seatsioClient->eventReports->summaryByCategoryKey($event->key);
+
+        self::assertArrayNotHasKey("byPriceModifier", $report["9"]);
+    }
 }
