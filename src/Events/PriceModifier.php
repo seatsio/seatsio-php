@@ -2,9 +2,7 @@
 
 namespace Seatsio\Events;
 
-use JsonSerializable;
-
-class PriceModifier implements JsonSerializable
+class PriceModifier
 {
     /**
      * @var string
@@ -28,12 +26,12 @@ class PriceModifier implements JsonSerializable
         $this->color = $color;
     }
 
-    public function jsonSerialize(): array
+    public function toArray(): array
     {
-        $json = ['key' => $this->key, 'name' => $this->name];
+        $result = ['key' => $this->key, 'name' => $this->name];
         if ($this->color !== null) {
-            $json['color'] = $this->color;
+            $result['color'] = $this->color;
         }
-        return $json;
+        return $result;
     }
 }
