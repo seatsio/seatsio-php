@@ -62,11 +62,11 @@ class BestAvailableParams
     }
 
     /**
-     * @param string[] $priceModifiers keys of the price modifiers to pick objects from
+     * @param string[] $priceModifierKeys
      */
-    public function setPriceModifiers(array $priceModifiers): self
+    public function setPriceModifiers(array $priceModifierKeys): self
     {
-        $this->priceModifiers = $priceModifiers;
+        $this->priceModifiers = $priceModifierKeys;
         return $this;
     }
 
