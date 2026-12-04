@@ -125,7 +125,6 @@ class EventReports
     }
 
     /**
-     * Objects without a price modifier are grouped under NO_PRICE_MODIFIER.
      * @return EventObjectInfo[][]
      */
     public function byPriceModifier(string $eventKey, ?string $priceModifierKey = null): array
