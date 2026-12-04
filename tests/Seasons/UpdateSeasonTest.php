@@ -3,6 +3,7 @@
 namespace Seasons;
 
 use Seatsio\Charts\Category;
+use Seatsio\Events\PriceModifier;
 use Seatsio\Events\TableBookingConfig;
 use Seatsio\Seasons\SeasonCreationParams;
 use Seatsio\Seasons\UpdateSeasonParams;
@@ -86,5 +87,34 @@ class UpdateSeasonTest extends SeatsioClientTest
 
         $retrievedSeason = $this->seatsioClient->seasons->retrieve($season->key);
         self::assertFalse($retrievedSeason->forSalePropagated);
+    }
+
+    public function testUpdatePriceModifiers()
+    {
+        $chartKey = $this->createTestChart();
+        $season = $this->seatsioClient->seasons->create($chartKey, (new SeasonCreationParams())
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+
+        $this->seatsioClient->seasons->update($season->key, UpdateSeasonParams::create()
+            ->setPriceModifiers([new PriceModifier("gold", "Gold", "#FFD700")])
+            ->setObjectPriceModifiers(["A-2" => "gold"]));
+
+        $retrievedSeason = $this->seatsioClient->seasons->retrieve($season->key);
+        self::assertEquals([new PriceModifier("gold", "Gold", "#FFD700")], $retrievedSeason->priceModifiers);
+        self::assertEquals(["A-2" => "gold"], $retrievedSeason->objectPriceModifiers);
+    }
+
+    public function testRemoveObjectPriceModifiersWithEmptyArray()
+    {
+        $chartKey = $this->createTestChart();
+        $season = $this->seatsioClient->seasons->create($chartKey, (new SeasonCreationParams())
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+
+        $this->seatsioClient->seasons->update($season->key, UpdateSeasonParams::create()->setObjectPriceModifiers([]));
+
+        $retrievedSeason = $this->seatsioClient->seasons->retrieve($season->key);
+        self::assertEmpty($retrievedSeason->objectPriceModifiers);
     }
 }

@@ -35,6 +35,14 @@ class EventObjectInfo
     /**
      * @var string
      */
+    public $priceModifierKey;
+    /**
+     * @var string
+     */
+    public $priceModifierName;
+    /**
+     * @var string
+     */
     public $ticketType;
     /**
      * @var string

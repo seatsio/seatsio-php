@@ -19,4 +19,16 @@ class RetrieveEventObjectInfoTest extends SeatsioClientTest
         self::assertTrue($objectInfo->forSale);
     }
 
+    public function testPriceModifier()
+    {
+        $chartKey = $this->createTestChart();
+        $event = $this->seatsioClient->events->create($chartKey, CreateEventParams::create()
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+
+        $objectInfo = $this->seatsioClient->events->retrieveObjectInfo($event->key, "A-1");
+
+        self::assertEquals("aisle", $objectInfo->priceModifierKey);
+        self::assertEquals("Aisle", $objectInfo->priceModifierName);
+    }
 }

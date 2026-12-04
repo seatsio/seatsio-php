@@ -15,6 +15,11 @@ class BestAvailableParams
     public $categories;
 
     /**
+     * @var string[]
+     */
+    public $priceModifiers;
+
+    /**
      * @var string
      */
     public $zone;
@@ -53,6 +58,15 @@ class BestAvailableParams
     public function setCategories(array $categories): self
     {
         $this->categories = $categories;
+        return $this;
+    }
+
+    /**
+     * @param string[] $priceModifierKeys
+     */
+    public function setPriceModifiers(array $priceModifierKeys): self
+    {
+        $this->priceModifiers = $priceModifierKeys;
         return $this;
     }
 

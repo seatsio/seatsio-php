@@ -246,4 +246,16 @@ class ChangeBestAvailableObjectStatusTest extends SeatsioClientTest
         }
 
     }
+
+    public function testPriceModifiers()
+    {
+        $chartKey = $this->createTestChart();
+        $event = $this->seatsioClient->events->create($chartKey, CreateEventParams::create()
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF")])
+            ->setObjectPriceModifiers(["B-4" => "aisle", "B-5" => "aisle"]));
+
+        $bestAvailableObjects = $this->seatsioClient->events->changeBestAvailableObjectStatus($event->key, (new BestAvailableParams())->setNumber(2)->setPriceModifiers(["aisle"]), "lolzor");
+
+        self::assertEquals(["B-4", "B-5"], $bestAvailableObjects->objects);
+    }
 }

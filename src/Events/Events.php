@@ -61,6 +61,8 @@ class Events
                 $request->categories = $params->categories;
             }
 
+            self::addPriceModifiers($request, $params);
+
             if ($params->channels !== null) {
                 $request->channels = $this->serializeChannels($params->channels);
             }
@@ -111,6 +113,8 @@ class Events
                 $eventToCreate->categories = $param->categories;
             }
 
+            self::addPriceModifiers($eventToCreate, $param);
+
             if ($param->channels !== null) {
                 $eventToCreate->channels = $this->serializeChannels($param->channels);
             }
@@ -159,6 +163,8 @@ class Events
         if ($params->categories !== null) {
             $request->categories = $params->categories;
         }
+
+        self::addPriceModifiers($request, $params);
 
         if ($params->name !== null) {
             $request->name = $params->name;
@@ -518,6 +524,17 @@ class Events
         return $request;
     }
 
+    private static function addPriceModifiers(stdClass $request, $params): void
+    {
+        if ($params->objectPriceModifiers !== null) {
+            $request->objectPriceModifiers = (object)$params->objectPriceModifiers;
+        }
+
+        if ($params->priceModifiers !== null) {
+            $request->priceModifiers = array_values(array_map(fn($priceModifier) => $priceModifier->toArray(), $params->priceModifiers));
+        }
+    }
+
     private function serializeChannels(array $channels): array
     {
         return array_map(fn($channel) => $channel->toArray(), $channels);
@@ -599,6 +616,9 @@ class Events
         $request->bestAvailable->number = $bestAvailableParams->number;
         if ($bestAvailableParams->categories !== null) {
             $request->bestAvailable->categories = $bestAvailableParams->categories;
+        }
+        if ($bestAvailableParams->priceModifiers !== null) {
+            $request->bestAvailable->priceModifiers = $bestAvailableParams->priceModifiers;
         }
         if ($bestAvailableParams->extraData != null) {
             $request->bestAvailable->extraData = $bestAvailableParams->extraData;
