@@ -181,6 +181,16 @@ class Events
         $this->client->post(UriTemplate::expand('/events/{key}', array("key" => $eventKey)), ['json' => $request]);
     }
 
+    public function removePriceModifiers(string $eventKey): void
+    {
+        $this->update($eventKey, UpdateEventParams::create()->setPriceModifiers([])->setObjectPriceModifiers(new stdClass()));
+    }
+
+    public function removeObjectPriceModifiers(string $eventKey): void
+    {
+        $this->update($eventKey, UpdateEventParams::create()->setObjectPriceModifiers(new stdClass()));
+    }
+
     public function delete(string $eventKey): void
     {
         $this->client->delete(UriTemplate::expand('/events/{key}', array("key" => $eventKey)));

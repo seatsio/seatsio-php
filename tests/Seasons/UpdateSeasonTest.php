@@ -117,4 +117,18 @@ class UpdateSeasonTest extends SeatsioClientTest
         $retrievedSeason = $this->seatsioClient->seasons->retrieve($season->key);
         self::assertEmpty($retrievedSeason->objectPriceModifiers);
     }
+
+    public function testRemoveObjectPriceModifiersWithNull()
+    {
+        $chartKey = $this->createTestChart();
+        $season = $this->seatsioClient->seasons->create($chartKey, (new SeasonCreationParams())
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+
+        $this->seatsioClient->seasons->update($season->key, UpdateSeasonParams::create()->setObjectPriceModifiers(null));
+
+        $retrievedSeason = $this->seatsioClient->seasons->retrieve($season->key);
+        self::assertEmpty($retrievedSeason->objectPriceModifiers);
+        self::assertEquals([new PriceModifier("aisle", "Aisle", "#00AAFF")], $retrievedSeason->priceModifiers);
+    }
 }

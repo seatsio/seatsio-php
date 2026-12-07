@@ -105,6 +105,11 @@ class Event
     public $priceModifiers;
 
     /**
+     * @var \Seatsio\Events\SeasonData
+     */
+    public $season;
+
+    /**
      * @var bool
      */
     public $isInThePast;

@@ -8,6 +8,7 @@ class EventObjectInfo
     public static $BOOKED = "booked";
     public static $FREE = "free";
     public static $RESALE = "resale";
+    public static $NO_PRICE_MODIFIER = "NO_PRICE_MODIFIER";
     /**
      * @var string
      */

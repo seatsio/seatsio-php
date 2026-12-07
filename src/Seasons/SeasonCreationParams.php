@@ -146,7 +146,7 @@ class SeasonCreationParams
      */
     public function setObjectPriceModifiers($objectPriceModifiers): self
     {
-        $this->objectPriceModifiers = $objectPriceModifiers;
+        $this->objectPriceModifiers = $objectPriceModifiers ?? new \stdClass();
         return $this;
     }
 
