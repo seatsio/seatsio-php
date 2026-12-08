@@ -42,13 +42,23 @@ abstract class SeatsioClientTest extends TestCase
         return getenv('HTTPBIN_URL') ?: 'https://httpbingo.org';
     }
 
-    private function createTestCompany()
+    private function createTestCompany(array $settings = [])
     {
         $client = new Client();
-        $res = $client->post(self::baseUrl() . '/system/private/create-test-company', [
-            'auth' => [$this->systemApiSecret(), '']
-        ]);
+        $options = ['auth' => [$this->systemApiSecret(), '']];
+        if (!empty($settings)) {
+            $options['json'] = $settings;
+        }
+        $res = $client->post(self::baseUrl() . '/system/private/create-test-company', $options);
         return GuzzleResponseDecoder::decodeToObject($res);
+    }
+
+    protected function useTestCompanyWithPriceModifiersEnabled(): void
+    {
+        $company = $this->createTestCompany(['priceModifiersEnabled' => true]);
+        $this->user = $company->admin;
+        $this->workspace = $company->workspace;
+        $this->seatsioClient = self::createSeatsioClient($this->user->secretKey);
     }
 
     protected function randomEmail()

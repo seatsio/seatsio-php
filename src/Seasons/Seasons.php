@@ -70,6 +70,8 @@ class Seasons
             if ($seasonCreationParams->categories !== null) {
                 $request->categories = $seasonCreationParams->categories;
             }
+
+            self::addPriceModifiers($request, $seasonCreationParams);
         }
 
         $res = $this->client->post('/seasons', ['json' => $request]);
@@ -97,6 +99,8 @@ class Seasons
         if ($params->categories !== null) {
             $request->categories = $params->categories;
         }
+
+        self::addPriceModifiers($request, $params);
 
         if ($params->name !== null) {
             $request->name = $params->name;
@@ -178,6 +182,17 @@ class Seasons
         $json = GuzzleResponseDecoder::decodeToJson($res);
         $mapper = SeatsioJsonMapper::create();
         return $mapper->map($json, new Season());
+    }
+
+    private static function addPriceModifiers(stdClass $request, $params): void
+    {
+        if ($params->objectPriceModifiers !== null) {
+            $request->objectPriceModifiers = (object)$params->objectPriceModifiers;
+        }
+
+        if ($params->priceModifiers !== null) {
+            $request->priceModifiers = array_values(array_map(fn($priceModifier) => $priceModifier->toArray(), $params->priceModifiers));
+        }
     }
 
     private function serializeChannels(array $channels): array

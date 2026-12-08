@@ -132,4 +132,40 @@ class CreateEventTest extends SeatsioClientTest
 
         self::assertEquals($forSaleConfig, $event->forSaleConfig);
     }
+
+    public function testPriceModifiersCanBePassedIn()
+    {
+        $chartKey = $this->createTestChart();
+
+        $event = $this->seatsioClient->events->create($chartKey, CreateEventParams::create()
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF"), new PriceModifier("gold", "Gold")])
+            ->setObjectPriceModifiers(["A-1" => "aisle", "A-2" => "gold"]));
+
+        self::assertCount(2, $event->priceModifiers);
+        self::assertEquals(new PriceModifier("aisle", "Aisle", "#00AAFF"), $event->priceModifiers[0]);
+        self::assertEquals("gold", $event->priceModifiers[1]->key);
+        self::assertEquals("Gold", $event->priceModifiers[1]->name);
+        self::assertNotNull($event->priceModifiers[1]->color);
+        self::assertEquals(["A-1" => "aisle", "A-2" => "gold"], $event->objectPriceModifiers);
+    }
+
+    public function testNoPriceModifiersByDefault()
+    {
+        $chartKey = $this->createTestChart();
+
+        $event = $this->seatsioClient->events->create($chartKey);
+
+        self::assertEquals([], $event->priceModifiers);
+        self::assertEmpty($event->objectPriceModifiers);
+    }
+
+    public function testPriceModifiersWithNonSequentialKeysAreSentAsList()
+    {
+        $chartKey = $this->createTestChart();
+
+        $event = $this->seatsioClient->events->create($chartKey, CreateEventParams::create()
+            ->setPriceModifiers([1 => new PriceModifier("aisle", "Aisle", "#00AAFF")]));
+
+        self::assertEquals([new PriceModifier("aisle", "Aisle", "#00AAFF")], $event->priceModifiers);
+    }
 }

@@ -8,6 +8,7 @@ use Seatsio\Events\ChannelCreationParams;
 use Seatsio\Events\CreateEventParams;
 use Seatsio\Events\EventObjectInfo;
 use Seatsio\Events\ObjectProperties;
+use Seatsio\Events\PriceModifier;
 use Seatsio\Events\TableBookingConfig;
 use Seatsio\Seasons\SeasonCreationParams;
 use Seatsio\SeatsioClientTest;
@@ -456,4 +457,54 @@ class EventReportsTest extends SeatsioClientTest
         throw new RuntimeException("no item found with label $label");
     }
 
+    public function testReportItemPriceModifier()
+    {
+        $event = $this->createEventWithPriceModifiers();
+
+        $report = $this->seatsioClient->eventReports->byLabel($event->key);
+
+        self::assertEquals("aisle", $report["A-1"][0]->priceModifierKey);
+        self::assertEquals("Aisle", $report["A-1"][0]->priceModifierName);
+        self::assertNull($report["A-3"][0]->priceModifierKey);
+        self::assertNull($report["A-3"][0]->priceModifierName);
+    }
+
+    public function testByPriceModifier()
+    {
+        $event = $this->createEventWithPriceModifiers();
+
+        $report = $this->seatsioClient->eventReports->byPriceModifier($event->key);
+
+        self::assertCount(1, $report["aisle"]);
+        self::assertEquals("A-1", $report["aisle"][0]->label);
+        self::assertCount(1, $report["gold"]);
+        self::assertCount(32, $report["NO_PRICE_MODIFIER"]);
+    }
+
+    public function testBySpecificPriceModifier()
+    {
+        $event = $this->createEventWithPriceModifiers();
+
+        $report = $this->seatsioClient->eventReports->byPriceModifier($event->key, "aisle");
+
+        self::assertCount(1, $report);
+        self::assertEquals("A-1", $report[0]->label);
+    }
+
+    public function testByNoPriceModifier()
+    {
+        $event = $this->createEventWithPriceModifiers();
+
+        $report = $this->seatsioClient->eventReports->byPriceModifier($event->key, "NO_PRICE_MODIFIER");
+
+        self::assertCount(32, $report);
+    }
+
+    private function createEventWithPriceModifiers()
+    {
+        $chartKey = $this->createTestChart();
+        return $this->seatsioClient->events->create($chartKey, CreateEventParams::create()
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF"), new PriceModifier("gold", "Gold", "#FFD700")])
+            ->setObjectPriceModifiers(["A-1" => "aisle", "A-2" => "gold"]));
+    }
 }

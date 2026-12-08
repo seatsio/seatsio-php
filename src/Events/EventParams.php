@@ -29,6 +29,16 @@ abstract class EventParams
      */
     public $categories;
 
+    /**
+     * @var array|object
+     */
+    public $objectPriceModifiers;
+
+    /**
+     * @var \Seatsio\Events\PriceModifier[]
+     */
+    public $priceModifiers;
+
     public function setKey(string $key): self
     {
         $this->eventKey = $key;
@@ -59,6 +69,24 @@ abstract class EventParams
     public function setCategories(array $categories): self
     {
         $this->categories = $categories;
+        return $this;
+    }
+
+    /**
+     * @param array|object $objectPriceModifiers
+     */
+    public function setObjectPriceModifiers($objectPriceModifiers): self
+    {
+        $this->objectPriceModifiers = $objectPriceModifiers ?? new \stdClass();
+        return $this;
+    }
+
+    /**
+     * @param \Seatsio\Events\PriceModifier[] $priceModifiers
+     */
+    public function setPriceModifiers(array $priceModifiers): self
+    {
+        $this->priceModifiers = $priceModifiers;
         return $this;
     }
 }

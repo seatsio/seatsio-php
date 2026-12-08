@@ -127,4 +127,164 @@ class UpdateEventTest extends SeatsioClientTest
         }));
         self::assertFalse($eventCategory);
     }
+
+    public function testUpdatePriceModifiers()
+    {
+        $chartKey = $this->createTestChart();
+        $event = $this->seatsioClient->events->create($chartKey, CreateEventParams::create()
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+
+        $this->seatsioClient->events->update($event->key, UpdateEventParams::create()
+            ->setPriceModifiers([new PriceModifier("gold", "Gold", "#FFD700")])
+            ->setObjectPriceModifiers(["A-2" => "gold"]));
+
+        $retrievedEvent = $this->seatsioClient->events->retrieve($event->key);
+        self::assertEquals([new PriceModifier("gold", "Gold", "#FFD700")], $retrievedEvent->priceModifiers);
+        self::assertEquals(["A-2" => "gold"], $retrievedEvent->objectPriceModifiers);
+    }
+
+    public function testRemoveObjectPriceModifiers()
+    {
+        $chartKey = $this->createTestChart();
+        $event = $this->seatsioClient->events->create($chartKey, CreateEventParams::create()
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+
+        $this->seatsioClient->events->update($event->key, UpdateEventParams::create()->setObjectPriceModifiers(new stdClass()));
+
+        $retrievedEvent = $this->seatsioClient->events->retrieve($event->key);
+        self::assertEmpty($retrievedEvent->objectPriceModifiers);
+        self::assertEquals([new PriceModifier("aisle", "Aisle", "#00AAFF")], $retrievedEvent->priceModifiers);
+    }
+
+    public function testPriceModifiersAreKeptWhenNotPassedIn()
+    {
+        $chartKey = $this->createTestChart();
+        $event = $this->seatsioClient->events->create($chartKey, CreateEventParams::create()
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+
+        $this->seatsioClient->events->update($event->key, UpdateEventParams::create()->setName("another name"));
+
+        $retrievedEvent = $this->seatsioClient->events->retrieve($event->key);
+        self::assertEquals([new PriceModifier("aisle", "Aisle", "#00AAFF")], $retrievedEvent->priceModifiers);
+        self::assertEquals(["A-1" => "aisle"], $retrievedEvent->objectPriceModifiers);
+    }
+
+    public function testOwnObjectPriceModifiersOfEventInSeason()
+    {
+        $chartKey = $this->createTestChart();
+        $this->seatsioClient->seasons->create($chartKey, (new SeasonCreationParams())
+            ->setEventKeys(["event1"])
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF"), new PriceModifier("gold", "Gold", "#FFD700")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+
+        $this->seatsioClient->events->update("event1", UpdateEventParams::create()->setObjectPriceModifiers(["A-2" => "gold"]));
+
+        $retrievedEvent = $this->seatsioClient->events->retrieve("event1");
+        self::assertEquals(["A-1" => "aisle", "A-2" => "gold"], $retrievedEvent->objectPriceModifiers);
+        self::assertEquals(["A-2" => "gold"], $retrievedEvent->ownObjectPriceModifiers);
+    }
+
+    public function testRemoveObjectPriceModifiersWithEmptyArray()
+    {
+        $chartKey = $this->createTestChart();
+        $event = $this->seatsioClient->events->create($chartKey, CreateEventParams::create()
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+
+        $this->seatsioClient->events->update($event->key, UpdateEventParams::create()->setObjectPriceModifiers([]));
+
+        $retrievedEvent = $this->seatsioClient->events->retrieve($event->key);
+        self::assertEmpty($retrievedEvent->objectPriceModifiers);
+    }
+
+    public function testRemoveObjectPriceModifiersWithNull()
+    {
+        $chartKey = $this->createTestChart();
+        $event = $this->seatsioClient->events->create($chartKey, CreateEventParams::create()
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+
+        $this->seatsioClient->events->update($event->key, UpdateEventParams::create()->setObjectPriceModifiers(null));
+
+        $retrievedEvent = $this->seatsioClient->events->retrieve($event->key);
+        self::assertEmpty($retrievedEvent->objectPriceModifiers);
+    }
+
+    public function testRemovePriceModifiers()
+    {
+        $chartKey = $this->createTestChart();
+        $event = $this->seatsioClient->events->create($chartKey, CreateEventParams::create()
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+
+        $this->seatsioClient->events->removePriceModifiers($event->key);
+
+        $retrievedEvent = $this->seatsioClient->events->retrieve($event->key);
+        self::assertEquals([], $retrievedEvent->priceModifiers);
+        self::assertEmpty($retrievedEvent->objectPriceModifiers);
+    }
+
+    public function testRemoveObjectPriceModifiersKeepsPriceModifiers()
+    {
+        $chartKey = $this->createTestChart();
+        $event = $this->seatsioClient->events->create($chartKey, CreateEventParams::create()
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+
+        $this->seatsioClient->events->removeObjectPriceModifiers($event->key);
+
+        $retrievedEvent = $this->seatsioClient->events->retrieve($event->key);
+        self::assertEmpty($retrievedEvent->objectPriceModifiers);
+        self::assertEquals([new PriceModifier("aisle", "Aisle", "#00AAFF")], $retrievedEvent->priceModifiers);
+    }
+
+    public function testRemovePriceModifiersOfEventInSeasonKeepsTheSeasonsPriceModifiers()
+    {
+        $chartKey = $this->createTestChart();
+        $season = $this->seatsioClient->seasons->create($chartKey, (new SeasonCreationParams())
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+        $event = $this->seatsioClient->seasons->createEvents($season->key, null, 1)[0];
+        $this->seatsioClient->events->update($event->key, UpdateEventParams::create()->setObjectPriceModifiers(["A-1" => EventObjectInfo::$NO_PRICE_MODIFIER]));
+
+        $this->seatsioClient->events->removePriceModifiers($event->key);
+
+        $retrievedEvent = $this->seatsioClient->events->retrieve($event->key);
+        self::assertEquals([new PriceModifier("aisle", "Aisle", "#00AAFF")], $retrievedEvent->priceModifiers);
+        self::assertEquals(["A-1" => "aisle"], $retrievedEvent->objectPriceModifiers);
+        self::assertEmpty($retrievedEvent->ownObjectPriceModifiers);
+    }
+
+    public function testRemoveObjectPriceModifiersOfEventInSeasonKeepsTheSeasonsAssignments()
+    {
+        $chartKey = $this->createTestChart();
+        $season = $this->seatsioClient->seasons->create($chartKey, (new SeasonCreationParams())
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+        $event = $this->seatsioClient->seasons->createEvents($season->key, null, 1)[0];
+        $this->seatsioClient->events->update($event->key, UpdateEventParams::create()->setObjectPriceModifiers(["A-1" => EventObjectInfo::$NO_PRICE_MODIFIER]));
+
+        $this->seatsioClient->events->removeObjectPriceModifiers($event->key);
+
+        $retrievedEvent = $this->seatsioClient->events->retrieve($event->key);
+        self::assertEquals(["A-1" => "aisle"], $retrievedEvent->objectPriceModifiers);
+        self::assertEmpty($retrievedEvent->ownObjectPriceModifiers);
+    }
+
+    public function testSeasonDataHasTheSeasonsObjectPriceModifiers()
+    {
+        $chartKey = $this->createTestChart();
+        $season = $this->seatsioClient->seasons->create($chartKey, (new SeasonCreationParams())
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF"), new PriceModifier("gold", "Gold", "#FFD700")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+        $event = $this->seatsioClient->seasons->createEvents($season->key, null, 1)[0];
+        $this->seatsioClient->events->update($event->key, UpdateEventParams::create()->setObjectPriceModifiers(["A-2" => "gold"]));
+
+        $retrievedEvent = $this->seatsioClient->events->retrieve($event->key);
+
+        self::assertEquals(["A-1" => "aisle"], $retrievedEvent->season->objectPriceModifiers);
+    }
 }

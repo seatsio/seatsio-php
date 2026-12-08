@@ -5,6 +5,7 @@ namespace Seatsio\Seasons;
 use Seatsio\Charts\Category;
 use Seatsio\Events\Channel;
 use Seatsio\Events\ChannelCreationParams;
+use Seatsio\Events\PriceModifier;
 use Seatsio\Events\ForSaleConfig;
 use Seatsio\Events\TableBookingConfig;
 use Seatsio\SeatsioClientTest;
@@ -174,4 +175,25 @@ class CreateSeasonTest extends SeatsioClientTest
         self::assertEquals(false, $eventCategory->accessible);
     }
 
+    public function testPriceModifiersCanBePassedIn()
+    {
+        $chartKey = $this->createTestChart();
+
+        $season = $this->seatsioClient->seasons->create($chartKey, (new SeasonCreationParams())
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+
+        self::assertEquals([new PriceModifier("aisle", "Aisle", "#00AAFF")], $season->priceModifiers);
+        self::assertEquals(["A-1" => "aisle"], $season->objectPriceModifiers);
+    }
+
+    public function testPriceModifiersWithNonSequentialKeysAreSentAsList()
+    {
+        $chartKey = $this->createTestChart();
+
+        $season = $this->seatsioClient->seasons->create($chartKey, (new SeasonCreationParams())
+            ->setPriceModifiers([1 => new PriceModifier("aisle", "Aisle", "#00AAFF")]));
+
+        self::assertEquals([new PriceModifier("aisle", "Aisle", "#00AAFF")], $season->priceModifiers);
+    }
 }

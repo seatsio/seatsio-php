@@ -2,8 +2,10 @@
 
 namespace Reports\Events;
 
+use Seatsio\Events\CreateEventParams;
 use Seatsio\Events\EventObjectInfo;
 use Seatsio\Events\ObjectProperties;
+use Seatsio\Events\PriceModifier;
 use Seatsio\Seasons\SeasonCreationParams;
 use Seatsio\SeatsioClientTest;
 
@@ -136,4 +138,34 @@ class EventReportsDeepSummaryTest extends SeatsioClientTest
         self::assertEquals($report["NO_CHANNEL"]["byCategoryLabel"]["Cat1"]["bySection"]["NO_SECTION"], 116);
     }
 
+    public function testDeepSummaryByPriceModifier()
+    {
+        $chartKey = $this->createTestChart();
+        $event = $this->seatsioClient->events->create($chartKey, CreateEventParams::create()
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+        $this->seatsioClient->events->book($event->key, (new ObjectProperties("A-1")));
+
+        $report = $this->seatsioClient->eventReports->deepSummaryByPriceModifier($event->key);
+
+        self::assertEquals(1, $report["aisle"]["count"]);
+        self::assertEquals(1, $report["aisle"]["bySection"]["NO_SECTION"]["count"]);
+        self::assertEquals(1, $report["aisle"]["bySection"]["NO_SECTION"]["byAvailability"]["not_available"]);
+        self::assertEquals(231, $report["NO_PRICE_MODIFIER"]["count"]);
+    }
+
+    public function testDeepSummaryReportsAreBrokenDownByPriceModifierWhenPriceModifiersAreEnabled()
+    {
+        $this->useTestCompanyWithPriceModifiersEnabled();
+        $chartKey = $this->createTestChart();
+        $event = $this->seatsioClient->events->create($chartKey, CreateEventParams::create()
+            ->setPriceModifiers([new PriceModifier("aisle", "Aisle", "#00AAFF")])
+            ->setObjectPriceModifiers(["A-1" => "aisle"]));
+        $this->seatsioClient->events->book($event->key, (new ObjectProperties("A-1")));
+
+        $report = $this->seatsioClient->eventReports->deepSummaryByCategoryKey($event->key);
+
+        self::assertEquals(1, $report["9"]["byPriceModifier"]["aisle"]["count"]);
+        self::assertEquals(1, $report["9"]["byPriceModifier"]["aisle"]["byAvailability"]["not_available"]);
+    }
 }

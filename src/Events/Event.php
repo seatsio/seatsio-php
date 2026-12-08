@@ -90,6 +90,26 @@ class Event
     public $categories;
 
     /**
+     * @var array
+     */
+    public $objectPriceModifiers;
+
+    /**
+     * @var array
+     */
+    public $ownObjectPriceModifiers;
+
+    /**
+     * @var \Seatsio\Events\PriceModifier[]
+     */
+    public $priceModifiers;
+
+    /**
+     * @var \Seatsio\Events\SeasonData
+     */
+    public $season;
+
+    /**
      * @var bool
      */
     public $isInThePast;
