@@ -19,6 +19,12 @@ class SeatsioException extends RuntimeException
      */
     public $requestId;
 
+    public ?string $idempotencyKey = null;
+
+    public bool $outcomeIsUnknown = false;
+
+    public ?int $status = null;
+
     public static function from(RequestInterface $request, ResponseInterface $response): SeatsioException
     {
         $code = $response->getStatusCode();
@@ -27,19 +33,19 @@ class SeatsioException extends RuntimeException
         if ($code == 429) {
             return new RateLimitExceededException($request, $parsedResponse, $message);
         } else if (self::isBestAvailableObjectsNotFound($parsedResponse['errors'])) {
-            throw new BestAvailableObjectsNotFoundException($request, $parsedResponse, $message);
+            return new BestAvailableObjectsNotFoundException($request, $parsedResponse, $message);
         }
         return new SeatsioException($request, $parsedResponse, $message);
     }
 
-    public static function fromException($request, \Exception $exception)
+    public static function fromException($request, \Throwable $exception)
     {
-        return new SeatsioException($request, ['errors' => [], 'requestId' => null], $exception->getMessage());
+        return new SeatsioException($request, ['errors' => [], 'requestId' => null], $exception->getMessage(), $exception);
     }
 
-    public function __construct(RequestInterface $request, array $parsedResponse, string $message)
+    public function __construct(RequestInterface $request, array $parsedResponse, string $message, ?\Throwable $previous = null)
     {
-        parent::__construct($message);
+        parent::__construct($message, 0, $previous);
         $this->errors = $parsedResponse['errors'];
         $this->requestId = $parsedResponse['requestId'];
     }
