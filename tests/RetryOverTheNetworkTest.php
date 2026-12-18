@@ -96,6 +96,7 @@ class RetryOverTheNetworkTest extends TestCase
         self::assertCount(1, $server->requests());
         self::assertInstanceOf(NetworkTimeoutException::class, $e->getPrevious());
         self::assertTrue($e->outcomeIsUnknown);
+        self::assertEmpty($server->clock->sleeps);
     }
 
     public function testAReadWhoseResponseTimesOutIsNotRetried()
@@ -106,6 +107,7 @@ class RetryOverTheNetworkTest extends TestCase
 
         self::assertCount(1, $server->requests());
         self::assertInstanceOf(NetworkTimeoutException::class, $e->getPrevious());
+        self::assertEmpty($server->clock->sleeps);
     }
 
     public function testAWriteToAClosedPortIsRetriedAndHasAKnownOutcome()
