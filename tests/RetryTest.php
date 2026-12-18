@@ -316,6 +316,15 @@ class RetryTest extends TestCase
         self::assertEquals(2, $http->requestCount());
     }
 
+    public function testAReadWhoseConnectionTimesOutIsRetried()
+    {
+        $http = FakeHttp::queue(Replies::connectTimeout(), Replies::ok());
+
+        $http->client()->client->get('/');
+
+        self::assertEquals(2, $http->requestCount());
+    }
+
     #[DataProvider('lostResponsesOtherThanTimeouts')]
     public function testAReadWhoseResponseIsLostIsRetried(\Closure $failure)
     {
@@ -554,6 +563,16 @@ class RetryTest extends TestCase
         FakeHttp::failureOf(fn() => $http->client()->client->request($method, '/'));
 
         self::assertEquals(1, $http->requestCount());
+    }
+
+    public function testAWriteWhoseHandlerWasClosedHasAnUnknownOutcome()
+    {
+        $http = FakeHttp::always(Replies::handlerClosed());
+
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
+
+        self::assertTrue($e->outcomeIsUnknown);
+        self::assertEquals($http->sentHeader(1, 'Idempotency-Key'), $e->idempotencyKey);
     }
 
     public function testAFailureThatIsNotAGuzzleTransferFailureIsNotRetriedAndNotWrapped()
