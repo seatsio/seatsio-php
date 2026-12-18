@@ -11,7 +11,12 @@ while ($connection = @stream_socket_accept($server, -1)) {
     $request = readRequest($connection);
     file_put_contents($logFile, json_encode($request) . "\n", FILE_APPEND);
     $reply = $replies[min($requestNumber++, count($replies) - 1)];
-    if (isset($reply['raw'])) {
+    if (isset($reply['proxyTo'])) {
+        $proxied = proxy($reply['proxyTo'], $request);
+        if (!isset($reply['dropResponse'])) {
+            fwrite($connection, $proxied);
+        }
+    } elseif (isset($reply['raw'])) {
         fwrite($connection, $reply['raw']);
     } elseif (isset($reply['hangSeconds'])) {
         sleep($reply['hangSeconds']);
@@ -49,4 +54,38 @@ function readRequest($connection): array
         $body .= fread($connection, $length - strlen($body));
     }
     return ['method' => $method, 'path' => $path, 'headers' => $headers, 'body' => $body];
+}
+
+function proxy(string $target, array $request): string
+{
+    $forwarded = [];
+    foreach (['authorization', 'content-type', 'idempotency-key', 'x-workspace-key'] as $name) {
+        if (isset($request['headers'][$name])) {
+            $forwarded[] = "$name: {$request['headers'][$name]}";
+        }
+    }
+    $responseHeaders = [];
+    $curl = curl_init($target . $request['path']);
+    curl_setopt_array($curl, [
+        CURLOPT_CUSTOMREQUEST => $request['method'],
+        CURLOPT_HTTPHEADER => $forwarded,
+        CURLOPT_POSTFIELDS => $request['body'],
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HEADERFUNCTION => function ($curl, $line) use (&$responseHeaders) {
+            $parts = explode(':', $line, 2);
+            if (count($parts) == 2) {
+                $responseHeaders[strtolower(trim($parts[0]))] = trim($parts[1]);
+            }
+            return strlen($line);
+        },
+    ]);
+    $responseBody = curl_exec($curl);
+    $status = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+    $out = "HTTP/1.1 $status Proxied\r\n";
+    foreach (['content-type', 'idempotency-key-status'] as $name) {
+        if (isset($responseHeaders[$name])) {
+            $out .= "$name: {$responseHeaders[$name]}\r\n";
+        }
+    }
+    return $out . 'Content-Length: ' . strlen($responseBody) . "\r\nConnection: close\r\n\r\n" . $responseBody;
 }

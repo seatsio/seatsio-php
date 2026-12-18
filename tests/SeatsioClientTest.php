@@ -32,7 +32,7 @@ abstract class SeatsioClientTest extends TestCase
         return new SeatsioClient(Region::withUrl(self::baseUrl()), $secretKey, $workspaceKey);
     }
 
-    private static function baseUrl(): string
+    protected static function baseUrl(): string
     {
         return getenv('API_URL') ?: 'http://localhost:9001';
     }
@@ -56,6 +56,14 @@ abstract class SeatsioClientTest extends TestCase
     protected function useTestCompanyWithPriceModifiersEnabled(): void
     {
         $company = $this->createTestCompany(['priceModifiersEnabled' => true]);
+        $this->user = $company->admin;
+        $this->workspace = $company->workspace;
+        $this->seatsioClient = self::createSeatsioClient($this->user->secretKey);
+    }
+
+    protected function useTestCompanyWithIdempotencyEnabled(): void
+    {
+        $company = $this->createTestCompany(['idempotencyEnabled' => true]);
         $this->user = $company->admin;
         $this->workspace = $company->workspace;
         $this->seatsioClient = self::createSeatsioClient($this->user->secretKey);

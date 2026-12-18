@@ -47,6 +47,16 @@ class FakeServer
         return ['raw' => "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 2\r\nContent-Length: 3\r\nConnection: close\r\n\r\n{}"];
     }
 
+    public static function proxyTo(string $target): array
+    {
+        return ['proxyTo' => $target];
+    }
+
+    public static function proxyToAndDropTheResponse(string $target): array
+    {
+        return ['proxyTo' => $target, 'dropResponse' => true];
+    }
+
     public static function hang(int $seconds): array
     {
         return ['hangSeconds' => $seconds];
@@ -79,9 +89,14 @@ class FakeServer
         return self::clientFor($this->port, $this->clock);
     }
 
-    public static function clientFor(int $port, FakeClock $clock): SeatsioClient
+    public static function clientFor(int $port, FakeClock $clock, string $secretKey = 'aSecretKey'): SeatsioClient
     {
-        return new SeatsioClientWithClock(Region::withUrl('http://127.0.0.1:' . $port), $clock);
+        return new SeatsioClientWithClock(Region::withUrl('http://127.0.0.1:' . $port), $secretKey, $clock);
+    }
+
+    public function url(): string
+    {
+        return 'http://127.0.0.1:' . $this->port;
     }
 
     public function requests(): array
@@ -104,9 +119,9 @@ class FakeServer
 
 class SeatsioClientWithClock extends SeatsioClient
 {
-    public function __construct(Region $region, private readonly RetryClock $clock)
+    public function __construct(Region $region, string $secretKey, private readonly RetryClock $clock)
     {
-        parent::__construct($region, 'aSecretKey');
+        parent::__construct($region, $secretKey);
     }
 
     protected function retryClock(): RetryClock
