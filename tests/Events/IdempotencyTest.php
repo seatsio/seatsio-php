@@ -89,6 +89,8 @@ class IdempotencyTest extends SeatsioClientTest
 
         self::assertTrue($e->outcomeIsUnknown);
         self::assertCount(1, $this->proxy->requests());
+        self::assertMatchesRegularExpression(FakeHttp::UUID_V4, $this->proxy->requests()[0]['headers']['idempotency-key']);
+        self::assertEquals($e->idempotencyKey, $this->proxy->requests()[0]['headers']['idempotency-key']);
         self::assertCount(1, iterator_to_array($this->seatsioClient->events->listAll(), false));
     }
 
