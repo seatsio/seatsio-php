@@ -7,8 +7,6 @@ use PHPUnit\Framework\TestCase;
 
 class IdempotencyKeyTest extends TestCase
 {
-    public const UUID_V4 = '/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/';
-
     public static function writeMethods(): array
     {
         return [['POST'], ['DELETE'], ['PUT'], ['PATCH']];
@@ -21,7 +19,7 @@ class IdempotencyKeyTest extends TestCase
 
         $http->client()->client->request($method, '/');
 
-        self::assertMatchesRegularExpression(self::UUID_V4, $http->sentHeader(1, 'Idempotency-Key'));
+        self::assertMatchesRegularExpression(FakeHttp::UUID_V4, $http->sentHeader(1, 'Idempotency-Key'));
     }
 
     public function testGetsDoNotGetAnIdempotencyKey()
@@ -50,7 +48,7 @@ class IdempotencyKeyTest extends TestCase
 
         $http->client()->client->post('/', ['headers' => ['Idempotency-Key' => 'aKeyOfTheCaller']]);
 
-        self::assertMatchesRegularExpression(self::UUID_V4, $http->sentHeader(1, 'Idempotency-Key'));
+        self::assertMatchesRegularExpression(FakeHttp::UUID_V4, $http->sentHeader(1, 'Idempotency-Key'));
         self::assertCount(1, $http->requests[0]->getHeader('Idempotency-Key'));
     }
 

@@ -658,7 +658,7 @@ class RetryTest extends TestCase
     private function assertOneKeyForEveryAttempt(FakeHttp $http): void
     {
         $keys = $http->sentKeys();
-        self::assertMatchesRegularExpression(IdempotencyKeyTest::UUID_V4, $keys[0]);
+        self::assertMatchesRegularExpression(FakeHttp::UUID_V4, $keys[0]);
         self::assertCount(1, array_unique($keys));
     }
 }
