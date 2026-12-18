@@ -4,12 +4,10 @@ namespace Seatsio\Http;
 
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\HandlerClosedException;
-use GuzzleHttp\Exception\NetworkException;
 use GuzzleHttp\Exception\NetworkTimeoutException;
-use GuzzleHttp\Exception\RequestException;
-use GuzzleHttp\Exception\ResponseException;
 use GuzzleHttp\Exception\ResponseTimeoutException;
 use GuzzleHttp\Exception\TooManyRedirectsException;
+use GuzzleHttp\Exception\TransferException;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 
@@ -17,7 +15,6 @@ final class Attempt
 {
     private const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS', 'TRACE'];
     private const NOT_THE_OUTCOME_STATUSES = [401, 403, 407];
-    private const CURL_ERROR_PREFIX = 'cURL error ';
     private const KEY_STATUS_HEADER = 'Idempotency-Key-Status';
 
     private function __construct(
@@ -103,7 +100,7 @@ final class Attempt
 
     private function neverSent(): bool
     {
-        return $this->failure instanceof ConnectException || !self::reachedTheNetwork($this->failure);
+        return !self::reachedTheNetwork($this->failure);
     }
 
     private function isRetryableFailure(): bool
@@ -116,10 +113,7 @@ final class Attempt
 
     private static function reachedTheNetwork(\Throwable $failure): bool
     {
-        return $failure instanceof NetworkException
-            || $failure instanceof ResponseException
-            || $failure instanceof HandlerClosedException
-            || ($failure instanceof RequestException && str_starts_with($failure->getMessage(), self::CURL_ERROR_PREFIX));
+        return $failure instanceof TransferException && !($failure instanceof ConnectException);
     }
 
     private function clientTimerFired(): bool

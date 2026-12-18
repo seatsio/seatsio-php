@@ -27,6 +27,7 @@ class RetryTest extends TestCase
             'a cut-off body' => [Replies::cutOffBody()],
             'a failure after the headers' => [Replies::failureAfterTheHeaders()],
             'an unclassified cURL error' => [Replies::unclassifiedCurlError()],
+            'a response that cannot be parsed' => [Replies::unparseableResponse()],
         ];
     }
 
@@ -49,8 +50,6 @@ class RetryTest extends TestCase
     public static function notRetried(): array
     {
         return [
-            'GET rejected before sending' => ['GET', Replies::rejectedBeforeSending()],
-            'POST rejected before sending' => ['POST', Replies::rejectedBeforeSending()],
             'GET too many redirects' => ['GET', Replies::tooManyRedirects()],
             'GET handler closed' => ['GET', Replies::handlerClosed()],
             'POST handler closed' => ['POST', Replies::handlerClosed()],
@@ -555,15 +554,6 @@ class RetryTest extends TestCase
         FakeHttp::failureOf(fn() => $http->client()->client->request($method, '/'));
 
         self::assertEquals(1, $http->requestCount());
-    }
-
-    public function testARequestThatFailsBeforeItIsSentHasAKnownOutcome()
-    {
-        $http = FakeHttp::always(Replies::rejectedBeforeSending());
-
-        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
-
-        self::assertFalse($e->outcomeIsUnknown);
     }
 
     public function testAFailureThatIsNotAGuzzleTransferFailureIsNotRetriedAndNotWrapped()

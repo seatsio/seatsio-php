@@ -127,9 +127,9 @@ class Replies
         return fn(RequestInterface $request) => new ResponseTimeoutException('cURL error 28: Operation timed out after 10001 milliseconds with 10 out of 100 bytes received', $request, new Response(200));
     }
 
-    public static function rejectedBeforeSending(): \Closure
+    public static function unparseableResponse(): \Closure
     {
-        return fn(RequestInterface $request) => new RequestException('Failed to read the request body', $request);
+        return fn(RequestInterface $request) => new RequestException('An error was encountered while creating the response', $request);
     }
 
     public static function tooManyRedirects(): \Closure
