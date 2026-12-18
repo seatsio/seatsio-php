@@ -5,6 +5,7 @@ namespace Seatsio\Events;
 use Seatsio\BestAvailableObjectsNotFoundException;
 use Seatsio\Common\IDs;
 use Seatsio\Events\ChannelCreationParams;
+use Seatsio\FakeHttp;
 use Seatsio\SeatsioClientTest;
 use Seatsio\SeatsioException;
 
@@ -231,6 +232,9 @@ class ChangeBestAvailableObjectStatusTest extends SeatsioClientTest
         }  catch (BestAvailableObjectsNotFoundException $exception) {
             self::assertInstanceOf(BestAvailableObjectsNotFoundException::class, $exception);
             self::assertEquals("Best available objects not found", $exception->getMessage());
+            self::assertMatchesRegularExpression(FakeHttp::UUID_V4, $exception->idempotencyKey);
+            self::assertEquals(400, $exception->status);
+            self::assertFalse($exception->outcomeIsUnknown);
         }
 
     }
