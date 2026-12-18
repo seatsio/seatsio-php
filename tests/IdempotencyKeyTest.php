@@ -22,11 +22,17 @@ class IdempotencyKeyTest extends TestCase
         self::assertMatchesRegularExpression(FakeHttp::UUID_V4, $http->sentHeader(1, 'Idempotency-Key'));
     }
 
-    public function testGetsDoNotGetAnIdempotencyKey()
+    public static function safeMethods(): array
+    {
+        return [['GET'], ['HEAD'], ['OPTIONS'], ['TRACE']];
+    }
+
+    #[DataProvider('safeMethods')]
+    public function testSafeMethodsDoNotGetAnIdempotencyKey(string $method)
     {
         $http = FakeHttp::always(Replies::ok());
 
-        $http->client()->client->get('/');
+        $http->client()->client->request($method, '/');
 
         self::assertFalse($http->requests[0]->hasHeader('Idempotency-Key'));
     }

@@ -142,6 +142,11 @@ class Replies
         return fn(RequestInterface $request) => new HandlerClosedException('The handler was closed', $request);
     }
 
+    public static function throwsWhileSending(): \Closure
+    {
+        return fn() => throw new \InvalidArgumentException('Thrown by the handler');
+    }
+
     public static function notAGuzzleFailure(): \Closure
     {
         return fn() => new \LogicException('A bug in a handler');

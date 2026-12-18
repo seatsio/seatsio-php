@@ -579,6 +579,19 @@ class RetryTest extends TestCase
         self::assertEquals(1, $http->requestCount());
     }
 
+    public function testAHandlerThatThrowsWhileSendingIsNotRetriedAndItsExceptionIsThrownAsIs()
+    {
+        $http = FakeHttp::always(Replies::throwsWhileSending());
+
+        try {
+            $http->client()->client->post('/');
+            self::fail('Expected an InvalidArgumentException');
+        } catch (\InvalidArgumentException $e) {
+            self::assertEquals('Thrown by the handler', $e->getMessage());
+        }
+        self::assertEquals(1, $http->requestCount());
+    }
+
     public function testARateLimitedWriteThatIgnoredTheKeyIsRetried()
     {
         $http = FakeHttp::queue(Replies::withKeyStatus(Replies::rateLimited(), 'ignored'), Replies::ok());
