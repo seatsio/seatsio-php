@@ -277,7 +277,7 @@ This exception contains a message string describing what went wrong, and also th
 
 - `errors`: an array of errors that the server returned, each with a `code` and a `message`. In most cases, this array will contain only one element.
 - `requestId`: the identifier of the request you made. Please mention this to us when you have questions, as it will make debugging easier.
-- `status`: the HTTP status of the response, or `null` when no response arrived. When no response arrived, `getPrevious()` returns the Guzzle exception.
+- `status`: the HTTP status of the response, or `null` when no complete response arrived (for example, the connection failed, or the body was cut off after the headers). When no complete response arrived, `getPrevious()` returns the Guzzle exception.
 - `idempotencyKey`: for a `POST`, `PUT`, `PATCH` or `DELETE` request, the key the request was sent with (see [Idempotency](#idempotency)); `null` for a `GET`.
 - `outcomeIsUnknown`: see [Unknown outcome](#unknown-outcome).
 
@@ -327,6 +327,7 @@ If a `SeatsioException` has `outcomeIsUnknown` set to `true`, the `POST`, `PUT`,
 ### v99 -> v100
 - Every `POST`, `PUT`, `PATCH` and `DELETE` request is sent with an `Idempotency-Key` header. A key you set on a request through `$seatsioClient->client` is replaced. See [Idempotency](#idempotency).
 - Requests are retried after more failures than a `429`, see [Automatic retries](#automatic-retries). The wait between retries is now randomized.
+- The maximum number of retries passed to `SeatsioClient` now counts retries, not attempts, so a request is retried one more time than before. `1` used to mean no retries and now means one; the default of 5 used to give 4 retries and now gives 5. Pass `0` to turn retries off.
 - A connection failure, a timeout or a cut-off response now throws a `SeatsioException` (with the Guzzle exception as `getPrevious()`). Before, only a connection failure did; a timeout or a cut-off response failed with a PHP `Error`.
 - A `POST`, `PUT`, `PATCH` or `DELETE` no longer follows redirects: a `3xx` throws a `SeatsioException`.
 - `SeatsioException` has new properties `status`, `idempotencyKey` and `outcomeIsUnknown`.
