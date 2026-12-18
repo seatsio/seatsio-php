@@ -65,6 +65,16 @@ class FakeHttp
         return array_map(fn(RequestInterface $request) => $request->getHeaderLine('Idempotency-Key'), $this->requests);
     }
 
+    public static function failureOf(callable $call): SeatsioException
+    {
+        try {
+            $call();
+        } catch (SeatsioException $e) {
+            return $e;
+        }
+        throw new \LogicException('Expected a SeatsioException');
+    }
+
     public function requestCount(): int
     {
         return count($this->requests);

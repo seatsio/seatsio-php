@@ -82,7 +82,7 @@ class RetryTest extends TestCase
         $http = FakeHttp::always(Replies::executedServerError());
         $body = new \GuzzleHttp\Psr7\NoSeekStream(\GuzzleHttp\Psr7\Utils::streamFor('{"a":1}'));
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/', ['body' => $body]));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/', ['body' => $body]));
 
         self::assertEquals(1, $http->requestCount());
         self::assertTrue($e->outcomeIsUnknown);
@@ -92,7 +92,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::always(Replies::executedServerError());
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertEquals(3, $http->requestCount());
         self::assertEquals(500, $e->status);
@@ -120,7 +120,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::always($reply);
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertEquals(1, $http->requestCount());
         self::assertEquals([], $http->clock->sleeps);
@@ -151,7 +151,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::always(Replies::serverError());
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->get('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->get('/'));
 
         self::assertEquals(3, $http->requestCount());
         self::assertFalse($e->outcomeIsUnknown);
@@ -162,7 +162,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::always(Replies::executedServerError());
 
-        IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertCount(2, $http->clock->sleeps);
         $backoff = 400;
@@ -195,7 +195,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::always($reply);
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertEquals(1, $http->requestCount());
         self::assertEquals([], $http->clock->sleeps);
@@ -226,7 +226,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::always(Replies::keyInUse());
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertEquals(6, $http->requestCount());
         self::assertEquals('IDEMPOTENCY_KEY_IN_USE', $e->errors[0]->code);
@@ -237,7 +237,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::always(Replies::json(409, '{"errors": [{"code": "IDEMPOTENCY_KEY_REUSED", "message": "IDEMPOTENCY_KEY_REUSED"}], "messages": []}'));
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertEquals(1, $http->requestCount());
         self::assertFalse($e->outcomeIsUnknown);
@@ -247,7 +247,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::always(Replies::clientError());
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertEquals(1, $http->requestCount());
         self::assertEquals('EVENT_NOT_FOUND', $e->errors[0]->code);
@@ -258,7 +258,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::always(Replies::rateLimited());
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertEquals(6, $http->requestCount());
         self::assertInstanceOf(RateLimitExceededException::class, $e);
@@ -287,7 +287,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::always(Replies::status(307, ['Location' => '/elsewhere']));
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/events'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/events'));
 
         self::assertEquals(1, $http->requestCount());
         self::assertEquals(307, $e->status);
@@ -299,7 +299,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::always($failure);
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertEquals(3, $http->requestCount());
         $this->assertOneKeyForEveryAttempt($http);
@@ -333,7 +333,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::always($failure);
 
-        IdempotencyKeyTest::failureOf(fn() => $http->client()->client->get('/'));
+        FakeHttp::failureOf(fn() => $http->client()->client->get('/'));
 
         self::assertEquals(3, $http->requestCount());
     }
@@ -342,7 +342,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::always(Replies::refused());
 
-        IdempotencyKeyTest::failureOf(fn() => $http->client()->client->get('/'));
+        FakeHttp::failureOf(fn() => $http->client()->client->get('/'));
 
         self::assertEquals(3, $http->requestCount());
     }
@@ -351,7 +351,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::queue(Replies::serverError(), Replies::rateLimited(), Replies::keyInUse(), Replies::serverError(), Replies::serverError());
 
-        IdempotencyKeyTest::failureOf(fn() => $http->client()->client->get('/'));
+        FakeHttp::failureOf(fn() => $http->client()->client->get('/'));
 
         self::assertEquals(5, $http->requestCount());
     }
@@ -360,7 +360,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::queue(Replies::serverError(), Replies::serverError(), Replies::rateLimited(), Replies::rateLimited(), Replies::rateLimited(), Replies::rateLimited());
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->get('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->get('/'));
 
         self::assertEquals(6, $http->requestCount());
         self::assertEquals('RATE_LIMIT_EXCEEDED', $e->errors[0]->code);
@@ -370,7 +370,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::always(Replies::serverError());
 
-        IdempotencyKeyTest::failureOf(fn() => $http->client(1)->client->get('/'));
+        FakeHttp::failureOf(fn() => $http->client(1)->client->get('/'));
 
         self::assertEquals(2, $http->requestCount());
     }
@@ -379,7 +379,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::always(Replies::serverError());
 
-        IdempotencyKeyTest::failureOf(fn() => $http->client(10)->client->get('/'));
+        FakeHttp::failureOf(fn() => $http->client(10)->client->get('/'));
 
         self::assertEquals(3, $http->requestCount());
     }
@@ -389,7 +389,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::queue($failure, Replies::ok());
 
-        IdempotencyKeyTest::failureOf(fn() => $http->client()->client->get('/'));
+        FakeHttp::failureOf(fn() => $http->client()->client->get('/'));
 
         self::assertEquals(1, $http->requestCount());
         self::assertEquals([], $http->clock->sleeps);
@@ -400,7 +400,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::always($failure);
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertEquals(1, $http->requestCount());
         self::assertEquals([], $http->clock->sleeps);
@@ -413,7 +413,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::queue(Replies::executedServerError(), Replies::refused());
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client(1)->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client(1)->client->post('/'));
 
         self::assertInstanceOf(ConnectException::class, $e->getPrevious());
         self::assertTrue($e->outcomeIsUnknown);
@@ -423,7 +423,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::queue(Replies::executedServerError(), Replies::rateLimited());
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client(1)->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client(1)->client->post('/'));
 
         self::assertEquals('RATE_LIMIT_EXCEEDED', $e->errors[0]->code);
         self::assertTrue($e->outcomeIsUnknown);
@@ -433,7 +433,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::queue(Replies::executedServerError(), Replies::rateLimited(['Retry-After' => '3600']));
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertEquals(2, $http->requestCount());
         self::assertTrue($e->outcomeIsUnknown);
@@ -452,7 +452,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::queue(Replies::executedServerError(), $reply);
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertEquals(2, $http->requestCount());
         self::assertFalse($e->outcomeIsUnknown);
@@ -468,7 +468,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::queue(Replies::executedServerError(), Replies::status($status));
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertEquals(2, $http->requestCount());
         self::assertTrue($e->outcomeIsUnknown);
@@ -490,7 +490,7 @@ class RetryTest extends TestCase
             $http->clock->time += $requestNumber === 1 ? self::FIVE_MINUTES - 1000 : 0;
         };
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertLessThanOrEqual(self::FIVE_MINUTES, $http->clock->time);
         self::assertEquals(500, $e->status);
@@ -505,7 +505,7 @@ class RetryTest extends TestCase
             $http->clock->time += self::FIVE_MINUTES;
         };
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertEquals(1, $http->requestCount());
         self::assertEquals(500, $e->status);
@@ -519,7 +519,7 @@ class RetryTest extends TestCase
             $http->clock->time += self::FIVE_MINUTES;
         };
 
-        IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertEquals(1, $http->requestCount());
         self::assertEquals([], $http->clock->sleeps);
@@ -541,7 +541,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::always($reply);
 
-        IdempotencyKeyTest::failureOf(fn() => $http->client(0)->client->request($method, '/'));
+        FakeHttp::failureOf(fn() => $http->client(0)->client->request($method, '/'));
 
         self::assertEquals(1, $http->requestCount());
         self::assertEquals([], $http->clock->sleeps);
@@ -552,7 +552,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::always($failure);
 
-        IdempotencyKeyTest::failureOf(fn() => $http->client()->client->request($method, '/'));
+        FakeHttp::failureOf(fn() => $http->client()->client->request($method, '/'));
 
         self::assertEquals(1, $http->requestCount());
     }
@@ -561,7 +561,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::always(Replies::rejectedBeforeSending());
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertFalse($e->outcomeIsUnknown);
     }
@@ -601,7 +601,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::queue(Replies::executedServerError(), $reply, Replies::ok());
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertEquals(2, $http->requestCount());
         self::assertTrue($e->outcomeIsUnknown);
@@ -611,7 +611,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::queue(Replies::executedServerError(), Replies::withKeyStatus(Replies::clientError(), 'ignored'));
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertEquals(2, $http->requestCount());
         self::assertEquals('EVENT_NOT_FOUND', $e->errors[0]->code);
@@ -622,7 +622,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::always(Replies::withKeyStatus(Replies::clientError(), 'ignored'));
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertEquals(1, $http->requestCount());
         self::assertFalse($e->outcomeIsUnknown);
@@ -638,7 +638,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::queue(Replies::executedServerError(), Replies::status($status));
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertEquals(2, $http->requestCount());
         self::assertEquals($status, $e->status);
@@ -650,7 +650,7 @@ class RetryTest extends TestCase
     {
         $http = FakeHttp::always(Replies::status($status));
 
-        $e = IdempotencyKeyTest::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertFalse($e->outcomeIsUnknown);
     }

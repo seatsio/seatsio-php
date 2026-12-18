@@ -58,7 +58,7 @@ class IdempotencyKeyTest extends TestCase
     {
         $http = FakeHttp::always(Replies::clientError());
 
-        $e = self::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertEquals($http->sentHeader(1, 'Idempotency-Key'), $e->idempotencyKey);
         self::assertEquals(400, $e->status);
@@ -70,7 +70,7 @@ class IdempotencyKeyTest extends TestCase
     {
         $http = FakeHttp::always(Replies::reset());
 
-        $e = self::failureOf(fn() => $http->client()->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
 
         self::assertEquals($http->sentHeader(1, 'Idempotency-Key'), $e->idempotencyKey);
         self::assertNull($e->status);
@@ -82,7 +82,7 @@ class IdempotencyKeyTest extends TestCase
     {
         $http = FakeHttp::always(Replies::clientError());
 
-        $e = self::failureOf(fn() => $http->client()->client->get('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->get('/'));
 
         self::assertNull($e->idempotencyKey);
         self::assertEquals(400, $e->status);
@@ -92,7 +92,7 @@ class IdempotencyKeyTest extends TestCase
     {
         $http = FakeHttp::always(Replies::refused());
 
-        $e = self::failureOf(fn() => $http->client()->client->get('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->get('/'));
 
         self::assertNull($e->idempotencyKey);
     }
@@ -101,7 +101,7 @@ class IdempotencyKeyTest extends TestCase
     {
         $http = FakeHttp::always(Replies::json(502, '<html>Bad Gateway</html>', ['Content-Type' => 'text/html']));
 
-        $e = self::failureOf(fn() => $http->client()->client->post('/events'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/events'));
 
         self::assertEquals(502, $e->status);
         self::assertEquals('POST http://fake.seats.io/events resulted in a `502 Bad Gateway` response. Body: <html>Bad Gateway</html>', $e->getMessage());
@@ -111,7 +111,7 @@ class IdempotencyKeyTest extends TestCase
     {
         $http = FakeHttp::always(Replies::status(404));
 
-        $e = self::failureOf(fn() => $http->client()->client->post('/events'));
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/events'));
 
         self::assertEquals(404, $e->status);
         self::assertEquals('POST http://fake.seats.io/events resulted in a `404 Not Found` response. Body: ', $e->getMessage());
@@ -131,19 +131,9 @@ class IdempotencyKeyTest extends TestCase
     {
         $http = FakeHttp::always(Replies::rateLimited());
 
-        $e = self::failureOf(fn() => $http->client(2)->client->post('/'));
+        $e = FakeHttp::failureOf(fn() => $http->client(2)->client->post('/'));
 
         self::assertInstanceOf(RateLimitExceededException::class, $e);
         self::assertEquals($http->sentHeader(1, 'Idempotency-Key'), $e->idempotencyKey);
-    }
-
-    public static function failureOf(callable $call): SeatsioException
-    {
-        try {
-            $call();
-        } catch (SeatsioException $e) {
-            return $e;
-        }
-        self::fail('Expected a SeatsioException');
     }
 }
