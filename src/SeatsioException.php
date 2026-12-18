@@ -69,14 +69,32 @@ class SeatsioException extends RuntimeException
 
     private static function extractInfo($response): array
     {
-        $contentType = $response->getHeaderLine("content-type");
-        if (str_contains($contentType, 'application/json')) {
-            $json = GuzzleResponseDecoder::decodeToObject($response);
-            $mapper = SeatsioJsonMapper::create();
-            $errors = $mapper->mapArray($json->errors, array(), 'Seatsio\ApiError');
-            return ["messages" => $json->messages, "errors" => $errors, "requestId" => $json->requestId ?? null];
+        $noInfo = ["messages" => [], "errors" => [], "requestId" => null];
+        if (!str_contains($response->getHeaderLine("content-type"), 'application/json')) {
+            return $noInfo;
         }
-        return ["messages" => [], "errors" => [], "requestId" => null];
+        $body = $response->getBody();
+        $json = json_decode((string)$body);
+        if ($body->isSeekable()) {
+            $body->rewind();
+        }
+        if (!($json instanceof \stdClass)) {
+            return $noInfo;
+        }
+        return [
+            "messages" => isset($json->messages) && is_array($json->messages) ? $json->messages : [],
+            "errors" => self::errorsOf($json),
+            "requestId" => isset($json->requestId) && is_string($json->requestId) ? $json->requestId : null
+        ];
+    }
+
+    private static function errorsOf(\stdClass $json): array
+    {
+        if (!isset($json->errors) || !is_array($json->errors)) {
+            return [];
+        }
+        $wellFormedErrors = array_values(array_filter($json->errors, fn($error) => $error instanceof \stdClass));
+        return SeatsioJsonMapper::create()->mapArray($wellFormedErrors, array(), 'Seatsio\ApiError');
     }
 
     private static function isBestAvailableObjectsNotFound($errors): bool

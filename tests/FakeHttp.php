@@ -14,6 +14,7 @@ class FakeHttp
     public array $sentBodies = [];
     public array $sentOptions = [];
     public FakeClock $clock;
+    public ?\Closure $onRequest = null;
     private \Closure $server;
 
     private function __construct(\Closure $server)
@@ -47,6 +48,9 @@ class FakeHttp
         $this->requests[] = $request;
         $this->sentBodies[] = (string)$request->getBody();
         $this->sentOptions[] = $options;
+        if ($this->onRequest !== null) {
+            ($this->onRequest)(count($this->requests));
+        }
         $reply = (($this->server)(count($this->requests)))($request);
         return $reply instanceof \Throwable ? Create::rejectionFor($reply) : Create::promiseFor($reply);
     }
