@@ -82,10 +82,18 @@ class SeatsioException extends RuntimeException
             return $noInfo;
         }
         return [
-            "messages" => isset($json->messages) && is_array($json->messages) ? $json->messages : [],
+            "messages" => self::messagesOf($json),
             "errors" => self::errorsOf($json),
             "requestId" => isset($json->requestId) && is_string($json->requestId) ? $json->requestId : null
         ];
+    }
+
+    private static function messagesOf(\stdClass $json): array
+    {
+        if (!isset($json->messages) || !is_array($json->messages)) {
+            return [];
+        }
+        return array_values(array_filter($json->messages, 'is_string'));
     }
 
     private static function errorsOf(\stdClass $json): array

@@ -28,6 +28,26 @@ class ErrorBodyTest extends TestCase
         self::assertEquals('GET http://fake.seats.io/events resulted in a `400 Bad Request` response. Body: ["EVENT_NOT_FOUND"]', $e->getMessage());
     }
 
+    public function testMessagesThatAreNotStringsAreLeftOut()
+    {
+        $http = FakeHttp::always(Replies::json(500, '{"messages": [{"detail": "write failed"}, "EVENT_NOT_FOUND"]}'));
+
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/events', ['json' => []]));
+
+        self::assertEquals('EVENT_NOT_FOUND', $e->getMessage());
+        self::assertEquals(500, $e->status);
+        self::assertMatchesRegularExpression(FakeHttp::UUID_V4, $e->idempotencyKey);
+    }
+
+    public function testABodyWithOnlyMessagesThatAreNotStringsFallsBackToTheHttpError()
+    {
+        $http = FakeHttp::always(Replies::json(400, '{"messages": [{"detail": "write failed"}]}'));
+
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->get('/events'));
+
+        self::assertStringStartsWith('GET http://fake.seats.io/events resulted in a `400 Bad Request` response.', $e->getMessage());
+    }
+
     public function testMessagesAndRequestIdOfTheWrongTypeAreLeftOut()
     {
         $http = FakeHttp::always(Replies::json(400, '{"errors": "EVENT_NOT_FOUND", "messages": "EVENT_NOT_FOUND", "requestId": 1}'));
