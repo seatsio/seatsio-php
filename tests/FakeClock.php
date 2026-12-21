@@ -10,7 +10,7 @@ class FakeClock extends RetryClock
     public array $sleeps = [];
     public ?\Closure $beforeSleep = null;
 
-    public function now(): int
+    public function now(): float
     {
         return $this->time;
     }
