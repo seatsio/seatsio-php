@@ -40,6 +40,17 @@ class ErrorBodyTest extends TestCase
         self::assertMatchesRegularExpression(FakeHttp::UUID_V4, $e->idempotencyKey);
     }
 
+    public function testErrorsWithoutACodeOrMessageAreKept()
+    {
+        $http = FakeHttp::always(Replies::json(400, '{"errors": [{"code": "EVENT_NOT_FOUND"}, {"message": "x"}]}'));
+
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->get('/events'));
+
+        self::assertCount(2, $e->errors);
+        self::assertEquals('EVENT_NOT_FOUND', $e->errors[0]->code);
+        self::assertEquals('x', $e->errors[1]->message);
+    }
+
     public function testMessagesThatAreNotStringsAreLeftOut()
     {
         $http = FakeHttp::always(Replies::json(500, '{"messages": [{"detail": "write failed"}, "EVENT_NOT_FOUND"]}'));
