@@ -28,6 +28,18 @@ class ErrorBodyTest extends TestCase
         self::assertEquals('GET http://fake.seats.io/events resulted in a `400 Bad Request` response. Body: ["EVENT_NOT_FOUND"]', $e->getMessage());
     }
 
+    public function testErrorsWhoseCodeOrMessageIsNotAStringAreLeftOut()
+    {
+        $http = FakeHttp::always(Replies::json(500, '{"errors": [{"code": {"a": 1}, "message": "x"}, {"code": "A", "message": ["x"]}, {"code": "EVENT_NOT_FOUND", "message": "EVENT_NOT_FOUND"}]}'));
+
+        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/events', ['json' => []]));
+
+        self::assertCount(1, $e->errors);
+        self::assertEquals('EVENT_NOT_FOUND', $e->errors[0]->code);
+        self::assertEquals(500, $e->status);
+        self::assertMatchesRegularExpression(FakeHttp::UUID_V4, $e->idempotencyKey);
+    }
+
     public function testMessagesThatAreNotStringsAreLeftOut()
     {
         $http = FakeHttp::always(Replies::json(500, '{"messages": [{"detail": "write failed"}, "EVENT_NOT_FOUND"]}'));

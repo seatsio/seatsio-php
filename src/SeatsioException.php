@@ -101,8 +101,20 @@ class SeatsioException extends RuntimeException
         if (!isset($json->errors) || !is_array($json->errors)) {
             return [];
         }
-        $wellFormedErrors = array_values(array_filter($json->errors, fn($error) => $error instanceof \stdClass));
+        $wellFormedErrors = array_values(array_filter($json->errors, fn($error) => self::isWellFormedError($error)));
         return SeatsioJsonMapper::create()->mapArray($wellFormedErrors, array(), 'Seatsio\ApiError');
+    }
+
+    private static function isWellFormedError($error): bool
+    {
+        return $error instanceof \stdClass
+            && self::isAbsentOrScalar($error->code ?? null)
+            && self::isAbsentOrScalar($error->message ?? null);
+    }
+
+    private static function isAbsentOrScalar($value): bool
+    {
+        return $value === null || is_scalar($value);
     }
 
     private static function isBestAvailableObjectsNotFound($errors): bool
