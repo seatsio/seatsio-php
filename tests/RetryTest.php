@@ -8,8 +8,6 @@ use PHPUnit\Framework\TestCase;
 
 class RetryTest extends TestCase
 {
-    private const FIVE_MINUTES = 5 * 60 * 1000;
-
     public static function timeouts(): array
     {
         return [
@@ -392,6 +390,24 @@ class RetryTest extends TestCase
         self::assertEquals(3, $http->requestCount());
     }
 
+    public static function busyReplies(): array
+    {
+        return [
+            'a 429' => [Replies::rateLimited()],
+            'a key in use' => [Replies::keyInUse()],
+        ];
+    }
+
+    #[DataProvider('busyReplies')]
+    public function testAMaxRetriesAboveFiveIsClampedToFive(\Closure $reply)
+    {
+        $http = FakeHttp::always($reply);
+
+        FakeHttp::failureOf(fn() => $http->client(100)->client->post('/'));
+
+        self::assertEquals(6, $http->requestCount());
+    }
+
     #[DataProvider('timeouts')]
     public function testAReadThatTimesOutIsNotRetried(\Closure $failure)
     {
@@ -489,48 +505,6 @@ class RetryTest extends TestCase
         $response = $http->client()->client->post('/');
 
         self::assertEquals('{"id": 1}', (string)$response->getBody());
-    }
-
-    public function testNoRetryStartsMoreThanFiveMinutesAfterTheCallStarted()
-    {
-        $http = FakeHttp::always(Replies::executedServerError());
-        $http->onRequest = function (int $requestNumber) use ($http) {
-            $http->clock->time += $requestNumber === 1 ? self::FIVE_MINUTES - 1000 : 0;
-        };
-
-        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
-
-        self::assertLessThanOrEqual(self::FIVE_MINUTES, $http->clock->time);
-        self::assertEquals(500, $e->status);
-        self::assertTrue($e->outcomeIsUnknown);
-        self::assertGreaterThan(1, $http->requestCount());
-    }
-
-    public function testARetryWhoseWaitOverranTheFiveMinuteDeadlineIsNotSent()
-    {
-        $http = FakeHttp::always(Replies::executedServerError());
-        $http->clock->beforeSleep = function () use ($http) {
-            $http->clock->time += self::FIVE_MINUTES;
-        };
-
-        $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
-
-        self::assertEquals(1, $http->requestCount());
-        self::assertEquals(500, $e->status);
-        self::assertTrue($e->outcomeIsUnknown);
-    }
-
-    public function testACallThatTookMoreThanFiveMinutesIsNotRetried()
-    {
-        $http = FakeHttp::always(Replies::executedServerError());
-        $http->onRequest = function () use ($http) {
-            $http->clock->time += self::FIVE_MINUTES;
-        };
-
-        FakeHttp::failureOf(fn() => $http->client()->client->post('/'));
-
-        self::assertEquals(1, $http->requestCount());
-        self::assertEquals([], $http->clock->sleeps);
     }
 
     public static function retriedReplies(): array

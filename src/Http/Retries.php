@@ -16,17 +16,19 @@ final class Retries
     private const MAX_RETRY_AFTER_MILLIS = 30_000;
     private const MAX_RETRIES_AFTER_A_FAILURE = 2;
     private const MAX_TOTAL_RETRY_WAIT_MILLIS = 60_000;
-    private const SERVER_KEY_RETENTION_MILLIS = 10 * 60 * 1000;
-    private const RETRY_DEADLINE_MILLIS = self::SERVER_KEY_RETENTION_MILLIS / 2;
+    private const MAX_RETRIES = 5;
 
-    public function __construct(private readonly int $maxRetries, private readonly RetryClock $clock)
+    private readonly int $maxRetries;
+
+    public function __construct(int $maxRetries, private readonly RetryClock $clock)
     {
+        $this->maxRetries = min($maxRetries, self::MAX_RETRIES);
     }
 
     public function __invoke(callable $handler): callable
     {
         return function (RequestInterface $request, array $options) use ($handler): PromiseInterface {
-            $call = new Call($this->clock->now());
+            $call = new Call();
             if (Attempt::isWrite($request)) {
                 $call->idempotencyKey = self::uuidV4();
                 $request = $request->withHeader(self::IDEMPOTENCY_KEY_HEADER, $call->idempotencyKey);
@@ -81,15 +83,8 @@ final class Retries
             return false;
         }
         $wait = min(max($jittered, $retryAfter), $remaining);
-        $deadline = $call->startedAt + self::RETRY_DEADLINE_MILLIS;
-        if ($this->clock->now() + $wait > $deadline) {
-            return false;
-        }
 
         $this->clock->sleep($wait);
-        if ($this->clock->now() > $deadline) {
-            return false;
-        }
         $call->retryCount++;
         $call->failureRetryCount += $afterAFailure ? 1 : 0;
         $call->waitedMillis += $wait;

@@ -9,8 +9,4 @@ final class Call
     public int $retryCount = 0;
     public int $failureRetryCount = 0;
     public int $waitedMillis = 0;
-
-    public function __construct(public readonly float $startedAt)
-    {
-    }
 }
