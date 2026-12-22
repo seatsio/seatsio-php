@@ -108,13 +108,13 @@ class SeatsioException extends RuntimeException
     private static function isWellFormedError($error): bool
     {
         return $error instanceof \stdClass
-            && self::isAbsentOrScalar($error->code ?? null)
-            && self::isAbsentOrScalar($error->message ?? null);
+            && self::isAbsentOrScalar($error, 'code')
+            && self::isAbsentOrScalar($error, 'message');
     }
 
-    private static function isAbsentOrScalar($value): bool
+    private static function isAbsentOrScalar(\stdClass $error, string $property): bool
     {
-        return $value === null || is_scalar($value);
+        return !property_exists($error, $property) || is_scalar($error->$property);
     }
 
     private static function isBestAvailableObjectsNotFound($errors): bool

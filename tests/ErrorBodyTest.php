@@ -30,7 +30,7 @@ class ErrorBodyTest extends TestCase
 
     public function testErrorsWhoseCodeOrMessageIsNotAStringAreLeftOut()
     {
-        $http = FakeHttp::always(Replies::json(500, '{"errors": [{"code": {"a": 1}, "message": "x"}, {"code": "A", "message": ["x"]}, {"code": "EVENT_NOT_FOUND", "message": "EVENT_NOT_FOUND"}]}'));
+        $http = FakeHttp::always(Replies::json(500, '{"errors": [{"code": {"a": 1}, "message": "x"}, {"code": "A", "message": ["x"]}, {"code": null, "message": "x"}, {"code": "A", "message": null}, {"code": "EVENT_NOT_FOUND", "message": "EVENT_NOT_FOUND"}]}'));
 
         $e = FakeHttp::failureOf(fn() => $http->client()->client->post('/events', ['json' => []]));
 
