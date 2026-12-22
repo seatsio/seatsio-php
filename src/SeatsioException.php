@@ -19,6 +19,12 @@ class SeatsioException extends RuntimeException
      */
     public $requestId;
 
+    public ?string $idempotencyKey = null;
+
+    public bool $outcomeIsUnknown = false;
+
+    public ?int $status = null;
+
     public static function from(RequestInterface $request, ResponseInterface $response): SeatsioException
     {
         $code = $response->getStatusCode();
@@ -27,19 +33,19 @@ class SeatsioException extends RuntimeException
         if ($code == 429) {
             return new RateLimitExceededException($request, $parsedResponse, $message);
         } else if (self::isBestAvailableObjectsNotFound($parsedResponse['errors'])) {
-            throw new BestAvailableObjectsNotFoundException($request, $parsedResponse, $message);
+            return new BestAvailableObjectsNotFoundException($request, $parsedResponse, $message);
         }
         return new SeatsioException($request, $parsedResponse, $message);
     }
 
-    public static function fromException($request, \Exception $exception)
+    public static function fromException($request, \Throwable $exception)
     {
-        return new SeatsioException($request, ['errors' => [], 'requestId' => null], $exception->getMessage());
+        return new SeatsioException($request, ['errors' => [], 'requestId' => null], $exception->getMessage(), $exception);
     }
 
-    public function __construct(RequestInterface $request, array $parsedResponse, string $message)
+    public function __construct(RequestInterface $request, array $parsedResponse, string $message, ?\Throwable $previous = null)
     {
-        parent::__construct($message);
+        parent::__construct($message, 0, $previous);
         $this->errors = $parsedResponse['errors'];
         $this->requestId = $parsedResponse['requestId'];
     }
@@ -63,14 +69,52 @@ class SeatsioException extends RuntimeException
 
     private static function extractInfo($response): array
     {
-        $contentType = $response->getHeaderLine("content-type");
-        if (str_contains($contentType, 'application/json')) {
-            $json = GuzzleResponseDecoder::decodeToObject($response);
-            $mapper = SeatsioJsonMapper::create();
-            $errors = $mapper->mapArray($json->errors, array(), 'Seatsio\ApiError');
-            return ["messages" => $json->messages, "errors" => $errors, "requestId" => $json->requestId ?? null];
+        $noInfo = ["messages" => [], "errors" => [], "requestId" => null];
+        if (!str_contains($response->getHeaderLine("content-type"), 'application/json')) {
+            return $noInfo;
         }
-        return ["messages" => [], "errors" => [], "requestId" => null];
+        $body = $response->getBody();
+        $json = json_decode((string)$body);
+        if ($body->isSeekable()) {
+            $body->rewind();
+        }
+        if (!($json instanceof \stdClass)) {
+            return $noInfo;
+        }
+        return [
+            "messages" => self::messagesOf($json),
+            "errors" => self::errorsOf($json),
+            "requestId" => isset($json->requestId) && is_string($json->requestId) ? $json->requestId : null
+        ];
+    }
+
+    private static function messagesOf(\stdClass $json): array
+    {
+        if (!isset($json->messages) || !is_array($json->messages)) {
+            return [];
+        }
+        return array_values(array_filter($json->messages, 'is_string'));
+    }
+
+    private static function errorsOf(\stdClass $json): array
+    {
+        if (!isset($json->errors) || !is_array($json->errors)) {
+            return [];
+        }
+        $wellFormedErrors = array_values(array_filter($json->errors, fn($error) => self::isWellFormedError($error)));
+        return SeatsioJsonMapper::create()->mapArray($wellFormedErrors, array(), 'Seatsio\ApiError');
+    }
+
+    private static function isWellFormedError($error): bool
+    {
+        return $error instanceof \stdClass
+            && self::isAbsentOrScalar($error, 'code')
+            && self::isAbsentOrScalar($error, 'message');
+    }
+
+    private static function isAbsentOrScalar(\stdClass $error, string $property): bool
+    {
+        return !property_exists($error, $property) || is_scalar($error->$property);
     }
 
     private static function isBestAvailableObjectsNotFound($errors): bool

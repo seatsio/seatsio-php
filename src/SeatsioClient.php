@@ -3,15 +3,13 @@
 namespace Seatsio;
 
 use GuzzleHttp\Client;
-use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\HandlerStack;
-use GuzzleHttp\Middleware;
-use GuzzleHttp\Psr7\Response;
-use Psr\Http\Message\ResponseInterface;
 use Seatsio\Charts\Charts;
 use Seatsio\EventLog\EventLog;
 use Seatsio\Events\Events;
 use Seatsio\HoldTokens\HoldTokens;
+use Seatsio\Http\Retries;
+use Seatsio\Http\RetryClock;
 use Seatsio\Reports\Charts\ChartReports;
 use Seatsio\Reports\Events\EventReports;
 use Seatsio\Reports\Usage\UsageReports;
@@ -91,19 +89,8 @@ class SeatsioClient
 
     private function clientConfig($secretKey, $workspaceKey, $baseUrl, $maxRetries)
     {
-        $stack = HandlerStack::create();
-        $stack->push(self::errorHandler());
-        $stack->push(Middleware::retry(
-            function ($numRetries, $request, ?Response $response, ?\Exception $exception) use ($maxRetries) {
-                if ($exception instanceof ConnectException) {
-                    throw SeatsioException::fromException($request, $exception);
-                }
-                return $numRetries < $maxRetries - 1 && $response->getStatusCode() == 429;
-            },
-            function ($numRetries) {
-                return pow(2, $numRetries + 2) * 100;
-            }
-        ));
+        $stack = HandlerStack::create($this->handler());
+        $stack->push(new Retries($maxRetries, $this->retryClock()));
         $config = [
             'base_uri' => $baseUrl,
             'auth' => [$secretKey, ''],
@@ -121,21 +108,14 @@ class SeatsioClient
         return $config;
     }
 
-    private function errorHandler()
+    protected function handler(): ?callable
     {
-        return function (callable $handler) {
-            return function ($request, array $options) use ($handler) {
-                return $handler($request, $options)->then(
-                    function (ResponseInterface $response) use ($request, $handler) {
-                        $code = $response->getStatusCode();
-                        if ($code < 400) {
-                            return $response;
-                        }
-                        throw SeatsioException::from($request, $response);
-                    }
-                );
-            };
-        };
+        return null;
+    }
+
+    protected function retryClock(): RetryClock
+    {
+        return new RetryClock();
     }
 
 }
